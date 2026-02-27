@@ -1,0 +1,6 @@
+# True or False
+headless: True
+
+# URL
+demoblaze: https://www.demoblaze.com/
+bycat: https://api.demoblaze.com/bycat

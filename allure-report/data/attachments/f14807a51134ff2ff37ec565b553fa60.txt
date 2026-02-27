@@ -1,0 +1,21 @@
+[32mINFO    [0m root:selenium_tools.py:72 Get https://www.demoblaze.com/ Success
+[32mINFO    [0m root:selenium_tools.py:116 //a[text()='Laptops'] - Click Success
+[32mINFO    [0m root:selenium_tools.py:116 //a[text()='Sony vaio i5'] - Click Success
+[32mINFO    [0m root:selenium_tools.py:116 //a[text()='Add to cart'] - Click Success
+[32mINFO    [0m root:selenium_tools.py:234 switch_to_alert Success
+[32mINFO    [0m root:selenium_tools.py:116 //a[text()='Cart'] - Click Success
+[32mINFO    [0m root:selenium_tools.py:116 //button[text()='Place Order'] - Click Success
+[32mINFO    [0m root:selenium_tools.py:124 //input[@id='name'] - Send_keys Success
+[33mWARNING [0m root:selenium_tools.py:125 keys = Charles
+[32mINFO    [0m root:selenium_tools.py:124 //input[@id='card'] - Send_keys Success
+[33mWARNING [0m root:selenium_tools.py:125 keys = 1234567890
+[32mINFO    [0m root:selenium_tools.py:116 //button[text()='Purchase'] - Click Success
+[32mINFO    [0m root:selenium_tools.py:150 //h2[text()='Thank you for your purchase!'] - Text Success
+[33mWARNING [0m root:selenium_tools.py:151 text = Thank you for your purchase!
+[32mINFO    [0m root:selenium_tools.py:150 //p[@class='lead text-muted '] - Text Success
+[33mWARNING [0m root:selenium_tools.py:151 text = Id: 5560979
+Amount: 0 USD
+Card Number: 1234567890
+Name: Charles
+Date: 27/1/2026
+[33mWARNING [0m root:selenium_tools.py:50 shutil_rmtree_download，Fail！
