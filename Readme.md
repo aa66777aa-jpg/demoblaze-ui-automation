@@ -70,7 +70,6 @@ allure serve allure-results
 
 ```text
 MetAI-Interview/
-├── allure-report/          # Allure 產生的 HTML 測試報告
 ├── allure-results/         # Allure 測試執行結果 (JSON 等格式)，供產生報告使用
 ├── logs/                   # 測試執行與系統運作的 Log 紀錄檔
 ├── tests/                  # 測試程式碼主目錄
