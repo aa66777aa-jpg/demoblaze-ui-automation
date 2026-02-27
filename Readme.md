@@ -25,7 +25,7 @@
 
 - `selenium`：用於 Web 瀏覽器的自動化操作。
 - `pytest`：做為主要的測試框架。
-- `allure-pytest`：用於生成 Allure 格式的測試報告。
+- `allure_python_commons`：用於生成 Allure 格式的測試報告。
 - `requests`：用於 API 請求測試（如檢查網頁 status code）。
 - `PyYAML`：用於讀取 `.yaml` 設定檔與定位器。
 
