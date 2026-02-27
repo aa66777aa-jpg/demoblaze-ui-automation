@@ -6,7 +6,7 @@
 
 ## 📚 Allure Report
 
-- **[Allure Report Link](https://lucent-pudding-ba3a4b.netlify.app/)**
+- **[線上版 Allure Report Dashboard](https://lucent-pudding-ba3a4b.netlify.app/)**
 - `Install Allure Report 3`：https://allurereport.org/docs/v3/install/
 - `How to Generate a Report`：https://allurereport.org/docs/v3/generate-report/
 - `How to View a Report`：https://allurereport.org/docs/v3/view-report/
