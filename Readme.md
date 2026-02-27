@@ -6,7 +6,7 @@
 
 ## 📚 Allure Report
 
-- **[Allure Report Link](https://super-paprenjak-7f4629.netlify.app/)**
+- **[Allure Report Link](https://lucent-pudding-ba3a4b.netlify.app/)**
 - `Install Allure Report 3`：https://allurereport.org/docs/v3/install/
 - `How to Generate a Report`：https://allurereport.org/docs/v3/generate-report/
 - `How to View a Report`：https://allurereport.org/docs/v3/view-report/
@@ -54,7 +54,7 @@ pytest tests/cases/test_Automation_QA_test.py --alluredir=allure-results
 執行完測試後，如果您在本機安裝了 Allure，可以使用以下指令來產生並預覽報告：
 
 ```bash
-allure open
+allure serve allure-results
 ```
 
 ## 🎛️ 專案設定與常見調整 (Configuration & Settings)

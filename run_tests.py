@@ -5,4 +5,4 @@ if __name__ == "__main__":
     pytest.main([r"tests\cases"])
     
     # 產生並直接開啟 allure HTML 報告
-    os.system("allure open")
+    os.system("allure serve allure-results")
