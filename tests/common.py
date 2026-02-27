@@ -18,7 +18,8 @@ class Request:
         assert status_code == 200, f'status_code = {status_code}'
 
 class Unit:
-    def Laptops(self, web:Web, item:str): 
+    def Laptops(self, web:Web, item:str):
+        '''瀏覽商品''' 
         web.Get(config['demoblaze'])
         Request().Comfirm_bycat_status()
         web.Click(located['Laptops'])
@@ -28,6 +29,7 @@ class Unit:
 
     class Order:
         def Cart(self, web:Web, payment=True):
+            '''加入購物車'''
             web.Click(located['Cart'])
             web.Click(located['Place Order'])
             if payment:
@@ -36,5 +38,6 @@ class Unit:
             web.Click(located['Purchase'])        
 
         def Confirm_purchase(self, web:Web):
+            '''確認購買成功'''
             assert web.Text(located['Thank you for your purchase!']) == 'Thank you for your purchase!', 'Purchase failed'
             allure.attach(web.Text(located['lead text-muted']), name="Checkout Information", attachment_type=allure.attachment_type.JSON)
