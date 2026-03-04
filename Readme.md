@@ -43,12 +43,6 @@ pip install -r requirements.txt
 python run_tests.py
 ```
 
-或者，也可以直接使用 `pytest` 執行並指定報告輸出的資料夾：
-
-```bash
-pytest tests/cases --alluredir=allure-results
-```
-
 ## 📊 如何產生與查看測試報告 (How to Generate & View Allure Report)
 
 ### 💻 本機執行 (Local Environment)
