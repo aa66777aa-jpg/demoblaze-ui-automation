@@ -64,17 +64,10 @@ jobs:
     - name: Run test script
       run: python run_tests.py
 
-    # 步驟 8：將原始數據轉化為 HTML 報告
-    - name: Generate Allure Report
-      if: always() # 確保測試失敗也會生成報告
-      run: |
-        # 這裡假設你的原始數據在 allure-results
-        allure generate allure-results -o allure-report
-
-    # 步驟 9：上傳
-    - name: Upload Allure report
+    # 步驟 8：上傳
+    - name: Upload Allure results
       uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: allure-report
-        path: allure-report/
+        name: allure-results
+        path: allure-results/

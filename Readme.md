@@ -52,7 +52,7 @@ python run_tests.py
 如果後續想再次手動開啟並預覽產生的靜態報告，可以使用以下指令：
 
 ```bash
-allure open allure-report
+allure open
 ```
 
 ### ☁️ GitHub Actions 執行 (CI Environment)
@@ -64,9 +64,10 @@ allure open allure-report
 2. 點選最新一次的 Workflow 執行紀錄 (例如：`Python Test Runner (macOS)`)。
 3. 滑動至頁面最下方，在 **Artifacts** 區塊下載 `allure-report` 壓縮檔。
 4. 將壓縮檔解壓縮至本機後，在終端機進入該目錄，或是執行以下指令即可在瀏覽器開啟檢視：
-   ```bash
-   allure open allure-report
-   ```
+
+```bash
+allure open
+```
 
 ## 🎛️ 專案設定與常見調整 (Configuration & Settings)
 

@@ -112,7 +112,7 @@ class Web:
     def Click(self, located:str):
         '''點擊'''
         try:
-            WebDriverWait(self.driver, self.timeout).until(EC.visibility_of_element_located((By.XPATH, located))).click()
+            WebDriverWait(self.driver, self.timeout).until(EC.element_to_be_clickable((By.XPATH, located))).click()
             logging.info(f'{located} - Click Success')
         except Exception as e:
             raise Exception(f'located = {located}，{e}')
@@ -120,7 +120,7 @@ class Web:
     def Send_keys(self, located:str, keys:str):
         '''輸入文字'''
         try:
-            WebDriverWait(self.driver, self.timeout).until(EC.visibility_of_element_located((By.XPATH, located))).send_keys(keys)
+            WebDriverWait(self.driver, self.timeout).until(EC.element_to_be_clickable((By.XPATH, located))).send_keys(keys)
             logging.info(f'{located} - Send_keys Success')
             logging.warning(f'keys = {keys}')
         except Exception as e:
@@ -156,7 +156,7 @@ class Web:
     def Delete(self, located:str):
         '''刪除文字'''
         try:
-            WebDriverWait(self.driver, self.timeout).until(EC.visibility_of_element_located((By.XPATH, located))).send_keys(Keys.CONTROL + 'a' + Keys.DELETE)
+            WebDriverWait(self.driver, self.timeout).until(EC.element_to_be_clickable((By.XPATH, located))).send_keys(Keys.CONTROL + 'a' + Keys.DELETE)
             logging.info(f'{located} - Delete Success')
         except Exception as e:
             raise Exception(f'located = {located}，{e}')
@@ -223,7 +223,7 @@ class Web:
     def actions_click(self, located:str):
         '''將鼠標移到按鈕上 (hover)'''
         actions = ActionChains(self.driver)
-        actions.move_to_element(WebDriverWait(self.driver, self.timeout).until(EC.visibility_of_element_located((By.XPATH, located))))
+        actions.move_to_element(WebDriverWait(self.driver, self.timeout).until(EC.element_to_be_clickable((By.XPATH, located))))
         actions.click()
         actions.perform()
 

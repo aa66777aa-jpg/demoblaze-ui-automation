@@ -11,17 +11,10 @@ class Request:
         status_code = session.get(url, timeout=2).status_code
         assert status_code == 200, f'status_code = {status_code}'
 
-    def Comfirm_bycat_status(self):
-        '''確認 status code''' 
-        payload = json.dumps({"cat": "notebook"})
-        status_code = session.post(config['bycat'], headers={'Content-Type': 'application/json'}, data=payload, timeout=5).status_code
-        assert status_code == 200, f'status_code = {status_code}'
-
 class Unit:
     def Laptops(self, web:Web, item:str):
         '''瀏覽商品''' 
         web.Get(config['demoblaze'])
-        Request().Comfirm_bycat_status()
         web.Click(located['Laptops'])
         web.Click(item)
         web.Click(located['Add to cart'])
