@@ -32,4 +32,4 @@ jobs:
 
     # 第四步：執行你的測試腳本
     - name: Run test script
-      run: python run_test.py
+      run: python ./run_test.py
