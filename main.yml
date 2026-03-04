@@ -1,0 +1,77 @@
+# 工作流程名稱：Python 測試執行器 (macOS 環境)
+name: Python Test Runner (macOS)
+
+# 觸發條件
+on:
+  # 當有程式碼推送到 main 分支時觸發
+  push:
+    branches: [ "main" ]
+  # 當有針對 main 分支的 Pull Request 時觸發
+  pull_request:
+    branches: [ "main" ]
+  # 允許手動從 GitHub Actions 介面觸發此工作流程
+  workflow_dispatch:
+
+# 定義環境變數
+env:
+  # 設定 CI 環境變數為 true，這可讓某些測試框架得知它們正於 CI 環境中執行
+  CI: "true"
+
+# 定義要執行的工作
+jobs:
+  # 建立一個層級名為 build 的工作
+  build:
+    # 指定此工作要在 macOS 最新版本的虛擬機上執行
+    runs-on: macos-latest
+
+    # 定義此工作包含的各個步驟
+    steps:
+    # 步驟 1：簽出 (Checkout) 程式碼，讓工作流程可以存取您的儲存庫
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # 步驟 2：設定 Python 環境
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        # 指定使用 Python 3.10 版本
+        python-version: "3.10"
+
+    # 步驟 3：透過 Homebrew 安裝 Google Chrome 瀏覽器 (供 UI 自動化測試使用)
+    - name: Install Google Chrome
+      run: |
+        brew install --cask google-chrome
+
+    # 步驟 4：透過 Homebrew 安裝 ChromeDriver (讓 Selenium 能夠控制 Chrome)
+    - name: Install ChromeDriver
+      run: |
+        brew install chromedriver
+
+    # 步驟 5：透過 Homebrew 安裝 Allure 測試報告工具
+    - name: Install Allure via Homebrew
+      run: |
+        brew install allure
+
+    # 步驟 6：安裝 Python 相關依賴套件
+    - name: Install dependencies
+      run: |
+        # 更新 pip 到最新版
+        python -m pip install --upgrade pip
+        # 根據 requirements.txt 安裝專案所需套件
+        pip install -r requirements.txt
+
+    # 步驟 7：執行測試腳本
+    - name: Run test script
+      # 執行 run_tests.py 檔案進行測試
+      run: python run_tests.py
+
+    # 步驟 8：上傳測試產生的 Allure 報告作為 Artifact，方便後續下載與查看結果
+    - name: Upload Allure report
+      uses: actions/upload-artifact@v4
+      # 即使前面的測試步驟失敗 (always())，且確認 allure-report 資料夾內有檔案時才上傳報告
+      if: always() && hashFiles('allure-report/**') != ''
+      with:
+        # Artifact 的名稱
+        name: allure-report
+        # 要上傳的目標資料夾路徑
+        path: allure-report/
