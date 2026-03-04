@@ -100,7 +100,6 @@ MetAI-Interview/
 │   └── workflows/
 │       └── main.yml        # GitHub Actions CI/CD 工作流程設定檔
 ├── allure-results/         # Allure 測試執行產生之原始數據 (JSON 等格式)
-├── allure-report/          # 自動生成的靜態 HTML 測試報告目錄 (執行腳本後產生)
 ├── logs/                   # 測試執行與系統運作的 Log 紀錄檔
 ├── tests/                  # 測試程式碼主目錄
 │   ├── cases/              # 測試案例目錄
