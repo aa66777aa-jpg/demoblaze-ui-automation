@@ -32,5 +32,5 @@ jobs:
 
     # 第四步：執行你的測試腳本
     - name: Run test script
-      run: python run_test.py
-      working-directory: .  # 確保在根目錄執行
+      run: python ./MetAI-Interview/run_test.py
+      
