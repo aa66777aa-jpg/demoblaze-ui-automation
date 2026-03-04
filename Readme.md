@@ -25,7 +25,7 @@
 
 - `selenium`：用於 Web 瀏覽器的自動化操作。
 - `pytest`：做為主要的測試框架。
-- `allure_python_commons`、`allure-pytest`：用於生成 Allure 格式的測試報告。
+- `allure-pytest`：用於生成 Allure 格式的測試報告。
 - `requests`：用於 API 請求測試（如檢查網頁 status code）。
 - `PyYAML`：用於讀取 `.yaml` 設定檔與定位器。
 
@@ -47,12 +47,12 @@ python run_tests.py
 
 ### 💻 本機執行 (Local Environment)
 
-執行 `python run_tests.py` 後，腳本除了會將測試結果統一輸出成靜態的 Allure 報告並存放在 `allure-report` 資料夾中外，還會自動在您的預設瀏覽器中開啟報告。
+執行 `python run_tests.py` 後，腳本除了會將測試結果統一輸出成靜態的 Allure 報告並存放在 `allure-results` 資料夾中外，還會自動在您的預設瀏覽器中開啟報告。
 
 如果後續想再次手動開啟並預覽產生的靜態報告，可以使用以下指令：
 
 ```bash
-allure open
+allure serve allure-results
 ```
 
 ### ☁️ GitHub Actions 執行 (CI Environment)
@@ -62,11 +62,11 @@ allure open
 **如何下載並檢視 CI 上的報告：**
 1. 進入您的 GitHub 專案的 **Actions** 頁籤。
 2. 點選最新一次的 Workflow 執行紀錄 (例如：`Python Test Runner (macOS)`)。
-3. 滑動至頁面最下方，在 **Artifacts** 區塊下載 `allure-report` 壓縮檔。
+3. 滑動至頁面最下方，在 **Artifacts** 區塊下載 `allure-results` 壓縮檔。
 4. 將壓縮檔解壓縮至本機後，在終端機進入該目錄，或是執行以下指令即可在瀏覽器開啟檢視：
 
 ```bash
-allure open
+allure serve allure-results
 ```
 
 ## 🎛️ 專案設定與常見調整 (Configuration & Settings)
