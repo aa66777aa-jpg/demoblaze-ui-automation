@@ -64,7 +64,7 @@ allure serve allure-results
 4. 將壓縮檔解壓縮至本機後，在終端機進入該目錄，或是執行以下指令即可在瀏覽器開啟檢視：
 
 ```bash
-allure serve allure-results
+allure serve ”<path_to_results>“
 ```
 
 ## 🎛️ 專案設定與常見調整 (Configuration & Settings)
