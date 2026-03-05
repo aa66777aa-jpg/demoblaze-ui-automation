@@ -1,4 +1,4 @@
-name: Python Test Runner (Linux)
+name: Python Test Runner (macOS)
 
 on:
   push:
@@ -7,16 +7,10 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
-env:
-  CI: "true"
-
 jobs:
   build:
-    runs-on: ubuntu-latest
-    
-    permissions:
-      contents: write
-      pull-requests: write
+    # 這裡切換成 macOS 環境
+    runs-on: macos-latest  
 
     steps:
     - name: Checkout code
@@ -25,61 +19,19 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: "3.10"
+        python-version: '3.10'
 
-    # Linux 預設通常已有 Chrome，但我們可以確保安裝最新版
-    - name: Install Google Chrome & Utils
+    # 在 macOS 上安裝 Allure 命令行工具
+    - name: Install Allure via Homebrew
       run: |
-        sudo apt-get update
-        sudo apt-get install -y google-chrome-stable wget unzip
-
-    # 在 Linux 上安裝 Allure (使用 deb 包)
-    - name: Install Allure
-      run: |
-        wget https://github.com/allure-framework/allure2/releases/download/2.21.0/allure_2.21.0-1_all.deb
-        sudo dpkg -i allure_2.21.0-1.deb || sudo apt-get install -f
+        brew install allure
 
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install allure-pytest pytest
+        # 確保有安裝 allure-pytest 插件
+        pip install pytest allure-pytest
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
     - name: Run test script
-      continue-on-error: true 
       run: python run_tests.py
-
-    # ======= Allure 顯示邏輯 =======
-
-    - name: Get Allure history
-      uses: actions/checkout@v4
-      if: always()
-      continue-on-error: true
-      with:
-        ref: gh-pages
-        path: gh-pages
-
-    - name: Build Allure Report
-      uses: simple-elf/allure-report-action@master
-      if: always()
-      with:
-        allure_results: allure-results
-        gh_pages: gh-pages
-        allure_report: allure-report
-        allure_history: allure-history
-
-    - name: Deploy report to Github Pages
-      if: always()
-      uses: peaceiris/actions-gh-pages@v3
-      with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        publish_dir: allure-history
-
-    - name: Post Allure link to PR
-      if: always() && github.event_name == 'pull_request'
-      uses: thollander/actions-comment-pull-request@v2
-      with:
-        message: |
-          ## 📊 測試執行報告 (Allure Report)
-          ✅ 測試流程已結束！
-          🔗 [點此直接查看測試報表網頁](https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/)
