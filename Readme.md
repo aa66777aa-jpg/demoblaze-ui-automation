@@ -1,5 +1,3 @@
-![demo](demo.gif)
-
 # DemoBlaze Web UI Automation Testing
 
 這是針對 DemoBlaze 網站撰寫的 UI 自動化測試專案，包含正向結帳流程與負向測試，並整合了 Allure Report 來展示測試結果。
@@ -117,3 +115,7 @@ MetAI-Interview/
 ├── QA Engineer Assessment_48hrs.pdf  # 評估任務的原始說明與需求文件
 └── Bug Report.pdf          # Part 2: 負向測試與缺陷報告 (Negative Testing & Bug Reporting)
 ```
+
+## 🎬 示範動畫 (Demo)
+
+![demo](demo.gif)
