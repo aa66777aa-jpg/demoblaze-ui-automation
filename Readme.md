@@ -2,13 +2,6 @@
 
 這是針對 DemoBlaze 網站撰寫的 UI 自動化測試專案，包含正向結帳流程與負向測試，並整合了 Allure Report 來展示測試結果。
 
-## 📚 Allure Report
-
-- **[線上版 Allure Report Dashboard](https://lucent-pudding-ba3a4b.netlify.app/)**
-- `Install Allure Report 3`：https://allurereport.org/docs/v3/install/
-- `How to Generate a Report`：https://allurereport.org/docs/v3/generate-report/
-- `How to View a Report`：https://allurereport.org/docs/v3/view-report/
-
 ## ⚙️ 環境與前置需求 (Prerequisites)
 
 在執行此專案之前，請確保您的開發環境已安裝以下軟體：
@@ -40,6 +33,13 @@ pip install -r requirements.txt
 ```bash
 python run_tests.py
 ```
+
+## 📚 Allure Report
+
+- **[線上版 Allure Report Dashboard](https://lucent-pudding-ba3a4b.netlify.app/)**
+- `Install Allure Report 3`：https://allurereport.org/docs/v3/install/
+- `How to Generate a Report`：https://allurereport.org/docs/v3/generate-report/
+- `How to View a Report`：https://allurereport.org/docs/v3/view-report/
 
 ## 📊 如何產生與查看測試報告 (How to Generate & View Allure Report)
 
