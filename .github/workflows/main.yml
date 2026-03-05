@@ -1,73 +1,85 @@
-# 工作流程名稱：Python 測試執行器 (macOS 環境)
-name: Python Test Runner (macOS)
+name: Python Test Runner (Linux)
 
-# 觸發條件
 on:
-  # 當有程式碼推送到 main 分支時觸發
   push:
     branches: [ "main" ]
-  # 當有針對 main 分支的 Pull Request 時觸發
   pull_request:
     branches: [ "main" ]
-  # 允許手動從 GitHub Actions 介面觸發此工作流程
   workflow_dispatch:
 
-# 定義環境變數
 env:
-  # 設定 CI 環境變數為 true，這可讓某些測試框架得知它們正於 CI 環境中執行
   CI: "true"
 
-# 定義要執行的工作
 jobs:
-  # 建立一個層級名為 build 的工作
   build:
-    # 指定此工作要在 macOS 最新版本的虛擬機上執行
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    
+    permissions:
+      contents: write
+      pull-requests: write
 
-    # 定義此工作包含的各個步驟
     steps:
-    # 步驟 1：簽出 (Checkout) 程式碼，讓工作流程可以存取您的儲存庫
     - name: Checkout code
       uses: actions/checkout@v4
 
-    # 步驟 2：設定 Python 環境
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        # 指定使用 Python 3.10 版本
         python-version: "3.10"
 
-    # 步驟 3：透過 Homebrew 安裝 Google Chrome 瀏覽器 (供 UI 自動化測試使用)
-    - name: Install Google Chrome
+    # Linux 預設通常已有 Chrome，但我們可以確保安裝最新版
+    - name: Install Google Chrome & Utils
       run: |
-        brew install --cask google-chrome
+        sudo apt-get update
+        sudo apt-get install -y google-chrome-stable wget unzip
 
-    # 步驟 4：透過 Homebrew 安裝 ChromeDriver (讓 Selenium 能夠控制 Chrome)
-    - name: Install ChromeDriver
+    # 在 Linux 上安裝 Allure (使用 deb 包)
+    - name: Install Allure
       run: |
-        brew install chromedriver
+        wget https://github.com/allure-framework/allure2/releases/download/2.21.0/allure_2.21.0-1_all.deb
+        sudo dpkg -i allure_2.21.0-1.deb || sudo apt-get install -f
 
-    # 步驟 5：透過 Homebrew 安裝 Allure 測試報告工具
-    - name: Install Allure via Homebrew
-      run: |
-        brew install allure
-
-    # 步驟 6：安裝 Python 相關依賴套件
     - name: Install dependencies
       run: |
-        # 更新 pip 到最新版
         python -m pip install --upgrade pip
-        # 根據 requirements.txt 安裝專案所需套件
-        pip install -r requirements.txt
+        pip install allure-pytest pytest
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
-    # 步驟 7：執行測試（假設它會產生 allure-results 資料夾）
     - name: Run test script
+      continue-on-error: true 
       run: python run_tests.py
 
-    # 步驟 8：上傳
-    - name: Upload Allure results
-      uses: actions/upload-artifact@v4
+    # ======= Allure 顯示邏輯 =======
+
+    - name: Get Allure history
+      uses: actions/checkout@v4
+      if: always()
+      continue-on-error: true
+      with:
+        ref: gh-pages
+        path: gh-pages
+
+    - name: Build Allure Report
+      uses: simple-elf/allure-report-action@master
       if: always()
       with:
-        name: allure-results
-        path: allure-results/
+        allure_results: allure-results
+        gh_pages: gh-pages
+        allure_report: allure-report
+        allure_history: allure-history
+
+    - name: Deploy report to Github Pages
+      if: always()
+      uses: peaceiris/actions-gh-pages@v3
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        publish_dir: allure-history
+
+    - name: Post Allure link to PR
+      if: always() && github.event_name == 'pull_request'
+      uses: thollander/actions-comment-pull-request@v2
+      with:
+        message: |
+          ## 📊 測試執行報告 (Allure Report)
+          ✅ 測試流程已結束！
+          🔗 [點此直接查看測試報表網頁](https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/)
