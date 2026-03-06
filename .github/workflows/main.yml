@@ -1,5 +1,5 @@
-# 工作流程名稱：Python 測試執行器 (Ubuntu Linux 環境)
-name: Python Test Runner (Linux)
+# 工作流程名稱：Python 測試執行器 (Windows 環境)
+name: Python Test Runner (Windows)
 
 # 觸發條件
 on:
@@ -13,16 +13,13 @@ on:
 env:
   CI: "true"
 
-# 定義要執行的工作
 jobs:
-  # 建立一個層級名為 build 的工作
   build:
-    # 修改：將 macOS 改為 Ubuntu 最新版本
-    runs-on: ubuntu-latest
+    # 修改：將運行環境改為 Windows 最新版本
+    runs-on: windows-latest
 
-    # 定義此工作包含的各個步驟
     steps:
-    # 步驟 1：簽出 (Checkout) 程式碼
+    # 步驟 1：簽出程式碼
     - name: Checkout code
       uses: actions/checkout@v4
 
@@ -32,32 +29,52 @@ jobs:
       with:
         python-version: "3.10"
 
-    # 步驟 3 & 4：在 Linux 上處理 Chrome (Ubuntu 通常已預裝 Chrome)
-    # 我們只需要確保系統工具齊全即可
-    - name: Setup Chrome & System Utils
+    # 步驟 3：自動抓取最新版 Allure 並安裝
+    - name: Install Latest Allure
+      shell: powershell
       run: |
-        sudo apt-get update
-        sudo apt-get install -y google-chrome-stable wget unzip
+        # 1. 透過 GitHub API 獲取最新正式版的下載資訊
+        $repo = "allure-framework/allure2"
+        $latestRelease = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest"
+        
+        # 2. 篩選出 .zip 結尾的下載連結
+        $asset = $latestRelease.assets | Where-Object { $_.name -like "allure-*.zip" } | Select-Object -First 1
+        $url = $asset.browser_download_url
+        $output = "allure_latest.zip"
 
-    # 步驟 5：在 Linux 上安裝 Allure 命令行工具
-    - name: Install Allure
-      run: |
-        wget https://github.com/allure-framework/allure2/releases/download/2.21.0/allure_2.21.0-1_all.deb
-        sudo dpkg -i allure_2.21.0-1.deb || sudo apt-get install -f
+        Write-Host "偵測到最新版本: $($latestRelease.tag_name)"
+        Write-Host "正在從 $url 下載..."
 
-    # 步驟 6：安裝 Python 相關依賴套件
+        # 3. 下載並解壓縮
+        Invoke-WebRequest -Uri $url -OutFile $output
+        Expand-Archive -Path $output -DestinationPath .
+
+        # 4. 動態尋找解壓後的資料夾 (資料夾名稱通常叫 allure-2.x.x)
+        $unzippedFolder = Get-ChildItem -Directory -Filter "allure-*" | Select-Object -First 1
+        
+        # 5. 移動到固定路徑 C:\allure (如果已存在則刪除舊的)
+        if (Test-Path "C:\allure") { Remove-Item -Path "C:\allure" -Recurse -Force }
+        Move-Item -Path $unzippedFolder.FullName -Destination "C:\allure"
+
+        # 6. 將 bin 資料夾加入 GitHub Actions 的 PATH 環境變數
+        echo "C:\allure\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+        
+        Write-Host "Allure 成功安裝至 C:\allure\bin"
+
+    # 步驟 4：安裝 Python 相關依賴套件
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        pip install allure-pytest
+        if (Test-Path requirements.txt) { pip install -r requirements.txt }
 
-    # 步驟 7：執行測試（加入 --clean-alluredir 確保結果最新）
+    # 步驟 5：執行測試
     - name: Run test script
       # 即使測試失敗也繼續執行，以便上傳報告
       continue-on-error: true
       run: python -m pytest --alluredir=allure-results --clean-alluredir
 
-    # 步驟 8：上傳測試結果
+    # 步驟 6：上傳測試結果
     - name: Upload Allure results
       uses: actions/upload-artifact@v4
       if: always()
