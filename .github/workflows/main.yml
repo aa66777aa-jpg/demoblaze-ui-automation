@@ -13,6 +13,12 @@ on:
 env:
   CI: "true"
 
+# GitHub Pages 部署所需權限
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 jobs:
   build:
     # 修改：將運行環境改為 Windows 最新版本
@@ -71,10 +77,29 @@ jobs:
       continue-on-error: true
       run: uv run python -m pytest
 
-    # 步驟 6：上傳測試結果
-    - name: Upload Allure results
-      uses: actions/upload-artifact@v4
+    # 步驟 6：產生 Allure HTML 報告
+    - name: Generate Allure Report
       if: always()
+      shell: powershell
+      run: allure generate allure-results -o allure-report --clean
+
+    # 步驟 7：上傳 GitHub Pages artifact
+    - name: Upload Pages artifact
+      if: always()
+      uses: actions/upload-pages-artifact@v3
       with:
-        name: allure-results
-        path: allure-results/
+        path: allure-report/
+
+  deploy:
+    needs: build
+    # 僅在推送到 main 時部署，避免 PR 的權限問題
+    if: always() && (github.ref == 'refs/heads/main') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+    - name: Deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v4
