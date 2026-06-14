@@ -1,6 +1,4 @@
-Laptops: //a[text()='Laptops']
-Sony vaio i5: //a[text()='Sony vaio i5']
-Add to cart: //a[text()='Add to cart']
+# 購物車與結帳頁面元素定位器
 Cart: //a[text()='Cart']
 Place Order: //button[text()='Place Order']
 name: //input[@id='name']
