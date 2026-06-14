@@ -9,7 +9,7 @@
 - **Python 3.10+**
 - **Google Chrome** 瀏覽器（因為測試腳本使用 Selenium 操控 Chrome）
 - **uv**（本專案使用 uv 管理 Python 環境與套件，安裝方式詳見下方）
-- **Allure Commandline**（若要在本機檢視自動產生的測試報告，需安裝此工具。例如使用 `npm install -g allure`）
+- **Allure Commandline**（若要在本機檢視自動產生的測試報告，需安裝此工具。Windows 推薦使用 `scoop install allure`，詳細安裝方式請參考下方 Allure Report 章節）
 
 ### 安裝 uv
 
@@ -58,7 +58,7 @@ make test
 | `make lint` | 用 ruff 檢查並格式化程式碼 |
 | `make report` | 以本機瀏覽器開啟 Allure 報告 |
 | `make update` | 更新 uv 本身 |
-| `make all` | 依序執行 update → lint → test |
+| `make all` | 依序執行 update → lint → test → report |
 
 ## 📚 Allure Report
 
@@ -71,26 +71,30 @@ make test
 
 ### 💻 本機執行 (Local Environment)
 
-執行 `python run_tests.py` 後，腳本除了會將測試結果統一輸出成靜態的 Allure 報告並存放在 `allure-results` 資料夾中外，還會自動在您的預設瀏覽器中開啟報告。
-
-如果後續想再次手動開啟並預覽產生的靜態報告，可以使用以下指令：
+執行測試後，結果會輸出至 `allure-results` 資料夾。若要在瀏覽器中開啟報告，請另外執行：
 
 ```bash
-allure serve allure-results
+# 執行測試
+make test
+
+# 開啟 Allure 報告（測試完成後單獨執行）
+make report
 ```
 
 ### ☁️ GitHub Actions 執行 (CI Environment)
 
-本專案已設定 GitHub Actions (見 `.github/workflows/main.yml`)。當程式碼推送到 `main` 分支或發起 Pull Request 時，系統會自動於雲端執行測試、產生 Allure 報告，並上傳為 **Artifact**。
+本專案已設定 GitHub Actions (見 `.github/workflows/main.yml`)。當程式碼推送到 `main` 分支或發起 Pull Request 時，系統會自動於 **Windows** 雲端環境 (`windows-latest`) 執行測試，並將原始測試結果上傳為 **Artifact**。
+
+> **注意**：CI 環境僅上傳原始的 `allure-results`（JSON 格式），並不會產生 HTML 報告。需下載至本機後，再透過 `allure serve` 指令在瀏覽器中開啟檢視。
 
 **如何下載並檢視 CI 上的報告：**
 1. 進入您的 GitHub 專案的 **Actions** 頁籤。
-2. 點選最新一次的 Workflow 執行紀錄 (例如：`Python Test Runner`)。
+2. 點選最新一次的 Workflow 執行紀錄 (例如：`Python Test Runner (Windows)`)。
 3. 滑動至頁面最下方，在 **Artifacts** 區塊下載 `allure-results` 壓縮檔。
 4. 將壓縮檔解壓縮至本機後，在終端機進入該目錄，或是執行以下指令即可在瀏覽器開啟檢視：
 
 ```bash
-allure serve ”<path_to_results>“
+allure serve "<path_to_results>"
 ```
 
 ## 🎛️ 專案設定與常見調整 (Configuration & Settings)

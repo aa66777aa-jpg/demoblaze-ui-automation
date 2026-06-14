@@ -8,7 +8,9 @@ help:
 	@echo "  report - Open Allure report from allure-results/"
 	@echo "  update - Update uv itself"
 
-all: update lint test
+all: update lint
+	-$(MAKE) test
+	$(MAKE) report
 
 lint:
 	uvx ruff check --fix .
@@ -20,11 +22,6 @@ update:
 
 test:
 	uv run python -m pytest
-ifndef CI
-ifndef GITHUB_ACTIONS
-	allure serve allure-results
-endif
-endif
 
 report:
 	allure serve allure-results
