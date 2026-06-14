@@ -1,9 +1,10 @@
-from ..conftest import *
+import allure
+from ..common import Web, Request, Unit, config, located
 
 
 @allure.title("自動化測試腳本 (Automation Implementation)")
 @allure.description(
-"""	
+    """
 1. 瀏覽商品:進入首頁,點選 "Laptops" 分類,並選擇 "Sony vaio i5"。
 2. 加入購物車:
 ○ 點擊 "Add to cart"。
@@ -22,15 +23,15 @@ from ..conftest import *
 )
 def test_Part_1(Web_Chrome):
     web = Web(Web_Chrome)
-    Request().Comfirm_status_code(config['demoblaze'])
-    Unit().Laptops(web, located['Sony vaio i5'])
+    Request().Confirm_status_code(config["demoblaze"])
+    Unit().Laptops(web, located["Sony vaio i5"])
     Unit().Order().Cart(web)
     Unit().Order().Confirm_purchase(web)
 
 
 @allure.title("負向測試與缺陷報告 (Negative Testing & Bug Reporting)")
 @allure.description(
-"""	
+    """
 1. 新增測試案例:請在您的自動化專案中新增一個 Test Case,執行「未填寫 Name 與
 Credit Card 即點擊 Purchase」的動作。
 2. 撰寫 Bug Report:由於 DemoBlaze 目前的行為是「彈出 Browser Alert」,這違反了上
@@ -39,8 +40,8 @@ Credit Card 即點擊 Purchase」的動作。
 )
 def test_Part_2(Web_Chrome):
     web = Web(Web_Chrome)
-    Request().Comfirm_status_code(config['demoblaze'])
-    Unit().Laptops(web, located['Sony vaio i5'])
+    Request().Confirm_status_code(config["demoblaze"])
+    Unit().Laptops(web, located["Sony vaio i5"])
     Unit().Order().Cart(web, payment=False)
     alert_text = web.Get_alert_text()
-    assert None == alert_text, alert_text
+    assert alert_text is None, alert_text

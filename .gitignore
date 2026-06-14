@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+
+# Test artifacts
+allure-results/
+download/
+
+# Tools
+.pytest_cache/
+.ruff_cache/
