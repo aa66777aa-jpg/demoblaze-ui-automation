@@ -210,10 +210,8 @@ class Web:
             timeout = self.timeout
         try:
             invisible = bool(
-                WebDriverWait(
-                    self.driver, timeout
-                ).until_not(  # 修正：原本誤用 self.timeout
-                    EC.visibility_of_element_located((By.XPATH, located))
+                WebDriverWait(self.driver, timeout).until(
+                    EC.invisibility_of_element_located((By.XPATH, located))
                 )
             )
             logging.debug(f"Is_invisible '{located}' ? {invisible}")

@@ -1,0 +1,18 @@
+[32mINFO    [0m root:base_page.py:30 Get https://www.demoblaze.com/ — Success
+[32mINFO    [0m root:base_page.py:82 Click '//a[text()='Laptops']' — Success
+[32mINFO    [0m root:base_page.py:82 Click '//a[text()='Sony vaio i5']' — Success
+[32mINFO    [0m root:base_page.py:82 Click '//a[text()='Add to cart']' — Success
+[32mINFO    [0m root:base_page.py:253 switch_to_alert_accept — Success
+[32mINFO    [0m root:base_page.py:82 Click '//a[text()='Cart']' — Success
+[32mINFO    [0m root:base_page.py:82 Click '//button[text()='Place Order']' — Success
+[32mINFO    [0m root:base_page.py:97 Send_keys '//input[@id='name']' — Success
+[32mINFO    [0m root:base_page.py:97 Send_keys '//input[@id='card']' — Success
+[32mINFO    [0m root:base_page.py:82 Click '//button[text()='Purchase']' — Success
+[32mINFO    [0m root:base_page.py:154 Text '//h2[text()='Thank you for your purchase!']' — Success
+[32mINFO    [0m root:base_page.py:154 Text '//p[@class='lead text-muted ']' — Success
+[33mWARNING [0m root:cart_page.py:51 Checkout Information: Id: 8095509
+Amount: 790 USD
+Card Number: 1234567890
+Name: Charles
+Date: 25/5/2026
+[33mWARNING [0m root:file_utils.py:13 rmtree_download — 路徑不存在，略過。
