@@ -4,3 +4,9 @@ headless: True
 # URL
 demoblaze: https://www.demoblaze.com/
 bycat: https://api.demoblaze.com/bycat
+
+# 正向測試用購買資料
+purchase:
+  product: Sony vaio i5
+  name: Charles
+  card: "1234567890"

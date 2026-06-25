@@ -1,7 +1,5 @@
 import allure
 
-from ..pages.home_page import HomePage
-from ..pages.product_page import ProductPage
 from ..pages.cart_page import CartPage
 from ..utils.api_client import check_status_code
 from ..utils.data_loader import load_config
@@ -21,20 +19,16 @@ config = load_config()
    (加分題) 將 Id 與 Amount 輸出至 Allure 報告。
 """
 )
-def test_purchase_sony_vaio_i5(chrome_driver):
+def test_purchase_sony_vaio_i5(product_in_cart):
     # Arrange：確認網站可正常連線
     assert check_status_code(config["demoblaze"]) == 200, "網站無法連線"
 
-    # Act：瀏覽 Laptops 分類並選取商品
-    home = HomePage(chrome_driver)
-    home.navigate().go_to_laptops()
-
-    product = ProductPage(chrome_driver)
-    product.select("Sony vaio i5").add_to_cart()
-
-    # Act：結帳
-    cart = CartPage(chrome_driver)
-    cart.open().place_order(name="Charles", card="1234567890")
+    # Act：結帳（商品已由 product_in_cart fixture 加入購物車）
+    cart = CartPage(product_in_cart)
+    cart.open().place_order(
+        name=config["purchase"]["name"],
+        card=config["purchase"]["card"],
+    )
 
     # Assert
     cart.assert_purchase_success()

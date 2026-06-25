@@ -55,7 +55,7 @@ class Web:
     def Switch_to_window(self, index: int) -> None:
         """切換 window（以索引指定）"""
         handles = self.driver.window_handles
-        logging.warning(handles)
+        logging.debug(f"window_handles = {handles}")
         self.driver.switch_to.window(handles[index])
         logging.info(f"Switch_to_window [{index}] — Success")
 
@@ -95,7 +95,7 @@ class Web:
                 EC.element_to_be_clickable((By.XPATH, located))
             ).send_keys(keys)
             logging.info(f"Send_keys '{located}' — Success")
-            logging.warning(f"keys = {keys}")
+            logging.debug(f"keys = {keys}")
         except Exception as e:
             raise Exception(f"located = {located}，{e}")
 
@@ -116,7 +116,7 @@ class Web:
                 EC.presence_of_element_located((By.XPATH, located))
             ).send_keys(keys)
             logging.info(f"Send_keys_presence '{located}' — Success")
-            logging.warning(f"keys = {keys}")
+            logging.debug(f"keys = {keys}")
         except Exception as e:
             raise Exception(f"located = {located}，{e}")
 
@@ -134,7 +134,7 @@ class Web:
         """讓瀏覽器執行 JavaScript 指令"""
         try:
             value = self.driver.execute_script(script)
-            logging.warning(
+            logging.debug(
                 f"script = {script}，value = {value} — Execute_script Success"
             )
             return value
@@ -152,7 +152,7 @@ class Web:
                 .text
             )
             logging.info(f"Text '{located}' — Success")
-            logging.warning(f"text = {value}")
+            logging.debug(f"text = {value}")
             return value
         except Exception as e:
             raise Exception(f"located = {located}，{e}")
@@ -169,7 +169,7 @@ class Web:
                 .until(EC.visibility_of_element_located((By.XPATH, located)))
                 .is_displayed()
             )
-            logging.warning(f"Is_displayed '{located}' ? {display}")
+            logging.debug(f"Is_displayed '{located}' ? {display}")
             return display
         except Exception as e:
             raise Exception(f"located = {located}，{e}")
@@ -184,7 +184,7 @@ class Web:
                 .until(EC.visibility_of_element_located((By.XPATH, located)))
                 .is_enabled()
             )
-            logging.warning(f"Is_enabled '{located}' ? {enabled}")
+            logging.debug(f"Is_enabled '{located}' ? {enabled}")
             return enabled
         except Exception as e:
             raise Exception(f"located = {located}，{e}")
@@ -199,7 +199,7 @@ class Web:
                 .until(EC.visibility_of_element_located((By.XPATH, located)))
                 .is_selected()
             )
-            logging.warning(f"Is_selected '{located}' ? {selected}")
+            logging.debug(f"Is_selected '{located}' ? {selected}")
             return selected
         except Exception as e:
             raise Exception(f"located = {located}，{e}")
@@ -216,7 +216,7 @@ class Web:
                     EC.visibility_of_element_located((By.XPATH, located))
                 )
             )
-            logging.warning(f"Is_invisible '{located}' ? {invisible}")
+            logging.debug(f"Is_invisible '{located}' ? {invisible}")
             return invisible
         except Exception as e:
             raise Exception(f"located = {located}，{e}")
@@ -263,7 +263,7 @@ class Web:
         WebDriverWait(self.driver, self.timeout).until(EC.alert_is_present())
         text = self.driver.switch_to.alert.text
         logging.info("Get_alert_text — Success")
-        logging.warning(f"text = {text}")
+        logging.debug(f"alert text = {text}")
         return text
 
     # ── 截圖 ──────────────────────────────────────────────────────────────────
@@ -271,7 +271,9 @@ class Web:
     def Screenshot(self, name: str) -> None:
         """截圖並附加至 Allure 報告"""
         try:
-            time.sleep(1)
+            WebDriverWait(self.driver, self.timeout).until(
+                lambda d: d.execute_script("return document.readyState") == "complete"
+            )
             image_name = name + get_time_str()
             allure.attach(
                 self.driver.get_screenshot_as_png(),

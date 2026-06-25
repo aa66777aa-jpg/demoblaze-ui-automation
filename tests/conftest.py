@@ -5,6 +5,11 @@ from selenium.webdriver.chrome.options import Options as ChromeOptions
 from selenium.webdriver.chrome.webdriver import WebDriver
 
 from .utils.data_loader import load_config
+from .utils.file_utils import rmtree_download
+from .pages.home_page import HomePage
+from .pages.product_page import ProductPage
+
+_DOWNLOAD_PATH = os.path.abspath("download")
 
 
 def _build_chrome_driver() -> WebDriver:
@@ -13,14 +18,13 @@ def _build_chrome_driver() -> WebDriver:
     """
     config = load_config()
     headless: bool = config["headless"]
-    download_path: str = os.path.abspath("download")
 
     options = ChromeOptions()
     prefs = {
         "credentials_enable_service": False,  # 禁用憑證服務，防止保存密碼提示
         "profile.password_manager_enabled": False,  # 禁用密碼管理器
         "profile.password_manager_leak_detection": False,
-        "download.default_directory": download_path,  # 指定下載路徑
+        "download.default_directory": _DOWNLOAD_PATH,  # 指定下載路徑
         "download.prompt_for_download": False,  # 不彈出另存新檔對話框
     }
     options.add_experimental_option("prefs", prefs)
@@ -38,7 +42,26 @@ def _build_chrome_driver() -> WebDriver:
 
 @pytest.fixture()
 def chrome_driver() -> WebDriver:
-    """提供 Chrome WebDriver，測試結束後自動關閉瀏覽器。"""
+    """提供 Chrome WebDriver，測試結束後自動關閉瀏覽器並清除下載資料夾。"""
     driver = _build_chrome_driver()
     yield driver
     driver.quit()
+    rmtree_download(_DOWNLOAD_PATH)
+
+
+@pytest.fixture()
+def product_in_cart(chrome_driver: WebDriver):
+    """共用前置：導覽至 Laptops、選取商品並加入購物車後，回傳 driver。
+
+    兩個測試案例的前半段步驟完全相同，抽出避免重複。
+    """
+    config = load_config()
+    product_name: str = config["purchase"]["product"]
+
+    home = HomePage(chrome_driver)
+    home.navigate().go_to_laptops()
+
+    product = ProductPage(chrome_driver)
+    product.select(product_name).add_to_cart()
+
+    return chrome_driver

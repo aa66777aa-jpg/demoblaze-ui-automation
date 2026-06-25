@@ -1,4 +1,5 @@
 import os
+import functools
 import yaml
 
 
@@ -17,11 +18,13 @@ def _tests_dir() -> str:
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+@functools.lru_cache(maxsize=None)
 def load_config() -> dict:
-    """載入 tests/config.yaml"""
+    """載入 tests/config.yaml（結果快取，避免重複讀檔）"""
     return read_yaml(os.path.join(_tests_dir(), "config.yaml"))
 
 
+@functools.lru_cache(maxsize=None)
 def load_locators(filename: str) -> dict:
-    """載入 tests/locators/<filename>.yaml"""
+    """載入 tests/locators/<filename>.yaml（結果快取，避免重複讀檔）"""
     return read_yaml(os.path.join(_tests_dir(), "locators", filename))

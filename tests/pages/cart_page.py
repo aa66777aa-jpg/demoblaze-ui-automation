@@ -33,9 +33,9 @@ class CartPage:
             card: 信用卡號；None 表示不填（用於負向測試）。
         """
         self.web.Click(_locators["Place Order"])
-        if name:
+        if name is not None:
             self.web.Send_keys(_locators["name"], name)
-        if card:
+        if card is not None:
             self.web.Send_keys(_locators["Credit card"], card)
         self.web.Click(_locators["Purchase"])
         return self

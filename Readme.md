@@ -37,6 +37,8 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 uv sync
 ```
 
+> **備用方式**：若未安裝 uv，亦可使用 `pip install -r requirements.txt` 安裝套件，但建議優先使用 uv 以確保版本一致性。
+
 ## 🚀 如何執行測試 (How to Run Tests)
 
 安裝完相依套件後，可使用以下任一方式執行測試：
@@ -62,7 +64,6 @@ make test
 
 ## 📚 Allure Report
 
-- **[線上版 Allure Report Dashboard](https://lucent-pudding-ba3a4b.netlify.app/)**
 - `Install Allure Report 3`：https://allurereport.org/docs/v3/install/
 - `How to Generate a Report`：https://allurereport.org/docs/v3/generate-report/
 - `How to View a Report`：https://allurereport.org/docs/v3/view-report/
@@ -83,19 +84,21 @@ make report
 
 ### ☁️ GitHub Actions 執行 (CI Environment)
 
-本專案已設定 GitHub Actions (見 `.github/workflows/main.yml`)。當程式碼推送到 `main` 分支或發起 Pull Request 時，系統會自動於 **Windows** 雲端環境 (`windows-latest`) 執行測試，並將原始測試結果上傳為 **Artifact**。
+本專案已設定 GitHub Actions（見 `.github/workflows/main.yml`）。觸發條件如下：
 
-> **注意**：CI 環境僅上傳原始的 `allure-results`（JSON 格式），並不會產生 HTML 報告。需下載至本機後，再透過 `allure serve` 指令在瀏覽器中開啟檢視。
+- 程式碼推送（Push）到 `main` 分支
+- 發起 Pull Request 至 `main` 分支
+- 手動於 GitHub Actions 頁面觸發（`workflow_dispatch`）
 
-**如何下載並檢視 CI 上的報告：**
-1. 進入您的 GitHub 專案的 **Actions** 頁籤。
-2. 點選最新一次的 Workflow 執行紀錄 (例如：`Python Test Runner (Windows)`)。
-3. 滑動至頁面最下方，在 **Artifacts** 區塊下載 `allure-results` 壓縮檔。
-4. 將壓縮檔解壓縮至本機後，在終端機進入該目錄，或是執行以下指令即可在瀏覽器開啟檢視：
+CI 流程會在 **Windows** 雲端環境（`windows-latest`）中依序執行：
 
-```bash
-allure serve "<path_to_results>"
-```
+1. 安裝 uv 並同步依賴套件
+2. 自動抓取並安裝最新版 Allure CLI
+3. 執行所有測試（即使測試失敗也繼續）
+4. 產生 Allure HTML 報告
+5. **自動部署報告至 GitHub Pages**（僅限推送到 `main` 分支時）
+
+> **注意**：GitHub Pages 部署僅在推送到 `main` 分支時觸發，PR 只會執行測試與產生報告，但不會部署。
 
 ## 🎛️ 專案設定與常見調整 (Configuration & Settings)
 
@@ -130,8 +133,9 @@ MetAI-Interview/
 ├── .github/                    # GitHub 相關設定
 │   └── workflows/
 │       └── main.yml            # GitHub Actions CI/CD 工作流程設定檔
-├── allure-results/             # Allure 測試執行產生之原始數據 (JSON 等格式)
-├── logs/                       # 測試執行的 Log 紀錄檔
+├── allure-results/             # 執行測試後自動生成之 Allure 原始數據（不納入版控）
+├── allure-report/              # CI 產生之 Allure HTML 報告（部署至 GitHub Pages）
+├── logs/                       # 測試執行的 Log 紀錄檔（由 pytest.ini 控制輸出路徑）
 ├── tests/                      # 測試程式碼主目錄
 │   ├── cases/                  # 測試案例目錄
 │   │   ├── test_purchase_flow.py     # Part 1：正向結帳流程測試
@@ -152,10 +156,10 @@ MetAI-Interview/
 │   │   └── file_utils.py       # 檔案操作工具
 │   ├── conftest.py             # Pytest 的共用 Fixtures 與 WebDriver 生命週期設定
 │   └── config.yaml             # 專案設定檔（URL、headless 模式等）
-├── pyproject.toml              # 專案元資料與 Python 依賴套件定義
+├── pyproject.toml              # 專案元資料與 Python 依賴套件定義（主要套件管理）
 ├── pytest.ini                  # Pytest 的核心行為設定檔（日誌格式、allure 路徑等）
 ├── uv.lock                     # uv 鎖定檔案（確保所有環境使用相同版本）
-├── requirements.txt            # 備用 Pip 套件清單
+├── requirements.txt            # 備用 Pip 套件清單（pip 使用者適用）
 ├── Makefile                    # 常用指令自動化 (test / lint / report 等)
 ├── Readme.md                   # 專案說明文件（目前所在檔案）
 ├── demo.gif                    # 測試執行過程的展示動畫
