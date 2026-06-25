@@ -169,7 +169,7 @@ CI 流程在 **Windows** 雲端環境（`windows-latest`）中依序執行：
 本專案採用 **Page Object Model (POM)** 架構，將頁面操作、元素定位器與測試邏輯完全分離。
 
 ```text
-MetAI-Interview/
+MetAI-Interview-main/
 ├── .github/
 │   └── workflows/
 │       └── main.yml                  # GitHub Actions CI/CD 工作流程

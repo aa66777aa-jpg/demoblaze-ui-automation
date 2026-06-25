@@ -2,7 +2,7 @@
 
 help:
 	@echo "Available targets:"
-	@echo "  all    - Run update, lint, then test"
+	@echo "  all    - Run update, lint, test, then report"
 	@echo "  lint   - Check and format code with ruff, then clean cache"
 	@echo "  test   - Run tests via run_tests.py"
 	@echo "  report - Open Allure report from allure-results/"
