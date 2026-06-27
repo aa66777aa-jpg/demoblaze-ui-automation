@@ -12,4 +12,4 @@ def rmtree_download(path: str) -> None:
         else:
             logging.warning("rmtree_download — 路徑不存在，略過。")
     except Exception as e:
-        raise Exception(e)
+        raise Exception(e) from e

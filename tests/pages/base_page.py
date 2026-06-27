@@ -5,7 +5,7 @@ from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.chrome.webdriver import WebDriver
-from selenium.common.exceptions import StaleElementReferenceException
+from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 import allure
 import time
 import logging
@@ -54,10 +54,17 @@ class Web:
 
     def Switch_to_window(self, index: int) -> None:
         """切換 window（以索引指定）"""
-        handles = self.driver.window_handles
-        logging.debug(f"window_handles = {handles}")
-        self.driver.switch_to.window(handles[index])
-        logging.info(f"Switch_to_window [{index}] — Success")
+        try:
+            handles = self.driver.window_handles
+            logging.debug(f"window_handles = {handles}")
+            self.driver.switch_to.window(handles[index])
+            logging.info(f"Switch_to_window [{index}] — Success")
+        except IndexError:
+            raise Exception(
+                f"Switch_to_window: index={index} 超出範圍，目前視窗數={len(self.driver.window_handles)}"
+            )
+        except Exception as e:
+            raise Exception(f"Switch_to_window [{index}]，{e}")
 
     def Switch_to_frame(self, id_or_name: str) -> None:
         """切換 frame"""
@@ -160,52 +167,59 @@ class Web:
     # ── 元素狀態判斷 ──────────────────────────────────────────────────────────
 
     def Is_displayed(self, located: str, timeout: Union[None, int] = None) -> bool:
-        """判斷元素是否顯示"""
+        """判斷元素是否顯示；元素不可見或逾時回傳 False，其他例外才往上拋"""
         if timeout is None:
             timeout = self.timeout
         try:
-            display = (
-                WebDriverWait(self.driver, timeout)
-                .until(EC.visibility_of_element_located((By.XPATH, located)))
-                .is_displayed()
+            WebDriverWait(self.driver, timeout).until(
+                EC.visibility_of_element_located((By.XPATH, located))
             )
-            logging.debug(f"Is_displayed '{located}' ? {display}")
-            return display
+            logging.debug(f"Is_displayed '{located}' ? True")
+            return True
+        except TimeoutException:
+            logging.debug(f"Is_displayed '{located}' ? False")
+            return False
         except Exception as e:
             raise Exception(f"located = {located}，{e}")
 
     def Is_enabled(self, located: str, timeout: Union[None, int] = None) -> bool:
-        """判斷元素是否可用（修正：正確使用傳入的 timeout 參數）"""
+        """判斷元素是否可用；逾時（元素不可見）回傳 False"""
         if timeout is None:
             timeout = self.timeout
         try:
             enabled = (
-                WebDriverWait(self.driver, timeout)  # 修正：原本誤用 self.timeout
+                WebDriverWait(self.driver, timeout)
                 .until(EC.visibility_of_element_located((By.XPATH, located)))
                 .is_enabled()
             )
             logging.debug(f"Is_enabled '{located}' ? {enabled}")
             return enabled
+        except TimeoutException:
+            logging.debug(f"Is_enabled '{located}' ? False (timeout)")
+            return False
         except Exception as e:
             raise Exception(f"located = {located}，{e}")
 
     def Is_selected(self, located: str, timeout: Union[None, int] = None) -> bool:
-        """判斷元素是否被選取（修正：正確使用傳入的 timeout 參數）"""
+        """判斷元素是否被選取；逾時（元素不可見）回傳 False"""
         if timeout is None:
             timeout = self.timeout
         try:
             selected = (
-                WebDriverWait(self.driver, timeout)  # 修正：原本誤用 self.timeout
+                WebDriverWait(self.driver, timeout)
                 .until(EC.visibility_of_element_located((By.XPATH, located)))
                 .is_selected()
             )
             logging.debug(f"Is_selected '{located}' ? {selected}")
             return selected
+        except TimeoutException:
+            logging.debug(f"Is_selected '{located}' ? False (timeout)")
+            return False
         except Exception as e:
             raise Exception(f"located = {located}，{e}")
 
     def Is_invisible(self, located: str, timeout: Union[None, int] = None) -> bool:
-        """等待元素消失（修正：正確使用傳入的 timeout 參數）"""
+        """等待元素消失；逾時（元素仍可見）回傳 False"""
         if timeout is None:
             timeout = self.timeout
         try:
@@ -216,6 +230,9 @@ class Web:
             )
             logging.debug(f"Is_invisible '{located}' ? {invisible}")
             return invisible
+        except TimeoutException:
+            logging.debug(f"Is_invisible '{located}' ? False (timeout)")
+            return False
         except Exception as e:
             raise Exception(f"located = {located}，{e}")
 
@@ -257,9 +274,11 @@ class Web:
         logging.info("switch_to_alert_dismiss — Success")
 
     def Get_alert_text(self) -> str:
-        """取得 alert 文字"""
+        """取得 alert 文字並自動接受，避免 alert 殘留阻塞後續操作"""
         WebDriverWait(self.driver, self.timeout).until(EC.alert_is_present())
-        text = self.driver.switch_to.alert.text
+        alert = self.driver.switch_to.alert
+        text = alert.text
+        alert.accept()
         logging.info("Get_alert_text — Success")
         logging.debug(f"alert text = {text}")
         return text

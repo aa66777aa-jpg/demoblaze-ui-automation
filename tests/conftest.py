@@ -9,7 +9,9 @@ from .utils.file_utils import rmtree_download
 from .pages.home_page import HomePage
 from .pages.product_page import ProductPage
 
-_DOWNLOAD_PATH = os.path.abspath("download")
+_DOWNLOAD_PATH = os.path.normpath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "download")
+)
 
 
 def _build_chrome_driver() -> WebDriver:
@@ -45,8 +47,10 @@ def chrome_driver() -> WebDriver:
     """提供 Chrome WebDriver，測試結束後自動關閉瀏覽器並清除下載資料夾。"""
     driver = _build_chrome_driver()
     yield driver
-    driver.quit()
-    rmtree_download(_DOWNLOAD_PATH)
+    try:
+        driver.quit()
+    finally:
+        rmtree_download(_DOWNLOAD_PATH)
 
 
 @pytest.fixture()

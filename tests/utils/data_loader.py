@@ -9,7 +9,7 @@ def read_yaml(path: str) -> dict:
         try:
             data = yaml.safe_load(f)
         except yaml.YAMLError as e:
-            raise Exception(e)
+            raise Exception(e) from e
     return data
 
 
