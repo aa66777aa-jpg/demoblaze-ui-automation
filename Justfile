@@ -1,29 +1,27 @@
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
-default: help
+default:
+    @just --list
 
-help:
-    @echo "Available recipes:"
-    @echo "  all    - Run update, lint, test, then report"
-    @echo "  lint   - Check and format code with ruff, then clean cache"
-    @echo "  test   - Run tests via run_tests.py"
-    @echo "  report - Open Allure report from allure-results/"
-    @echo "  update - Update uv itself"
-
+# Run update, lint, test, then report
 all: update lint
     -just test
     just report
 
+# Check and format code with ruff, then clean cache
 lint:
     uvx ruff check --fix .
     uvx ruff format .
     uvx ruff clean
 
+# Update uv itself
 update:
     uv self update
 
+# Run tests with pytest
 test:
     uv run python -m pytest
 
+# Open Allure report from allure-results/
 report:
     allure serve allure-results
