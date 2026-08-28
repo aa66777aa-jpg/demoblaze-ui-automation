@@ -1,13 +1,14 @@
 import os
+
 import pytest
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options as ChromeOptions
 from selenium.webdriver.chrome.webdriver import WebDriver
 
-from .utils.data_loader import load_config
-from .utils.file_utils import rmtree_download
 from .pages.home_page import HomePage
 from .pages.product_page import ProductPage
+from .utils.data_loader import load_config
+from .utils.file_utils import rmtree_download
 
 _DOWNLOAD_PATH = os.path.normpath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "download")

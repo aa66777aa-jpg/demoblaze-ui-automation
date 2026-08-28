@@ -1,7 +1,7 @@
 from selenium.webdriver.chrome.webdriver import WebDriver
 
-from .base_page import Web
 from ..utils.data_loader import load_config, load_locators
+from .base_page import Web
 
 _config = load_config()
 _locators = load_locators("home_locators.yaml")

@@ -1,7 +1,7 @@
 from selenium.webdriver.chrome.webdriver import WebDriver
 
-from .base_page import Web
 from ..utils.data_loader import load_locators
+from .base_page import Web
 
 _locators = load_locators("product_locators.yaml")
 

@@ -1,11 +1,13 @@
-from typing import Optional
-from selenium.webdriver.chrome.webdriver import WebDriver
-from selenium.common.exceptions import TimeoutException
-import allure
 import logging
 
-from .base_page import Web
+import allure
+from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.chrome.webdriver import WebDriver
+
 from ..utils.data_loader import load_locators
+from .base_page import Web
+
+logger = logging.getLogger(__name__)
 
 _locators = load_locators("cart_locators.yaml")
 
@@ -24,7 +26,7 @@ class CartPage:
         return self
 
     def place_order(
-        self, name: Optional[str] = None, card: Optional[str] = None
+        self, name: str | None = None, card: str | None = None
     ) -> "CartPage":
         """開啟 Place Order 彈窗，填寫資料後點擊 Purchase。
 
@@ -48,14 +50,14 @@ class CartPage:
         )
 
         checkout_info = self.web.Text(_locators["lead text-muted"])
-        logging.warning(f"Checkout Information: {checkout_info}")
+        logger.warning(f"Checkout Information: {checkout_info}")
         allure.attach(
             checkout_info,
             name="Checkout Information",
             attachment_type=allure.attachment_type.TEXT,
         )
 
-    def get_alert_text(self) -> Optional[str]:
+    def get_alert_text(self) -> str | None:
         """取得 Browser Alert 文字。
 
         Returns:
@@ -69,5 +71,5 @@ class CartPage:
         try:
             return self.web.Get_alert_text()
         except TimeoutException:
-            logging.info("get_alert_text — 無 Alert 出現，回傳 None")
+            logger.info("get_alert_text — 無 Alert 出現，回傳 None")
             return None

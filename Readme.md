@@ -13,10 +13,10 @@
 uv sync
 
 # 2. 執行所有測試
-make test
+just test
 
 # 3. 開啟 Allure 報告
-make report
+just report
 ```
 
 > 沒有 `uv`？請先參考下方 [環境與前置需求](#️-環境與前置需求-prerequisites)。
@@ -31,6 +31,7 @@ make report
 - **Google Chrome** 瀏覽器（測試腳本使用 Selenium 操控 Chrome）
 - **uv**（本專案使用 uv 管理 Python 環境與套件，安裝方式詳見下方）
 - **Allure Commandline**（若要在本機檢視測試報告，需安裝此工具）
+- **just**（本專案使用 just 作為任務執行工具，取代 Makefile）
 
 ### 安裝 uv
 
@@ -53,6 +54,21 @@ scoop install allure
 ```
 
 > 詳細安裝說明請參考 [Allure 官方文件](https://allurereport.org/docs/v3/install/)。
+
+### 安裝 just
+
+```bash
+# macOS (Homebrew)
+brew install just
+
+# Windows (Scoop)
+scoop install just
+
+# Windows (winget)
+winget install --id Casey.Just
+```
+
+> 詳細安裝說明請參考 [just 官方文件](https://github.com/casey/just#installation)。
 
 ---
 
@@ -82,20 +98,20 @@ uv sync
 # 直接執行
 uv run python -m pytest
 
-# 使用 Makefile（推薦）
-make test
+# 使用 Justfile（推薦）
+just test
 ```
 
-### Makefile 常用指令
+### Justfile 常用指令
 
 | 指令 | 說明 |
 |------|------|
-| `make help` | 顯示所有可用指令 |
-| `make test` | 執行所有測試 |
-| `make lint` | 用 ruff 檢查並格式化程式碼 |
-| `make report` | 以本機瀏覽器開啟 Allure 報告 |
-| `make update` | 更新 uv 本身 |
-| `make all` | 依序執行 update → lint → test → report |
+| `just help` | 顯示所有可用指令 |
+| `just test` | 執行所有測試 |
+| `just lint` | 用 ruff 檢查並格式化程式碼 |
+| `just report` | 以本機瀏覽器開啟 Allure 報告 |
+| `just update` | 更新 uv 本身 |
+| `just all` | 依序執行 update → lint → test → report |
 
 ---
 
@@ -107,8 +123,8 @@ make test
 
 ```bash
 # 執行測試並開啟報告
-make test
-make report
+just test
+just report
 ```
 
 ### ☁️ GitHub Actions（CI 環境）
@@ -200,7 +216,7 @@ MetAI-Interview-main/
 ├── pytest.ini                        # Pytest 核心行為設定
 ├── uv.lock                           # uv 鎖定檔（確保所有環境使用相同版本）
 ├── requirements.txt                  # 備用 Pip 套件清單
-├── Makefile                          # 常用指令自動化
+├── Justfile                          # 常用指令自動化
 ├── Readme.md                         # 專案說明文件
 ├── demo.gif                          # 測試執行展示動畫
 ├── QA Engineer Assessment_48hrs.pdf  # 評估任務原始說明文件

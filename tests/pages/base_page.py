@@ -1,16 +1,26 @@
-from typing import Union
+import logging
+import time
+
+import allure
+from selenium.common.exceptions import (
+    StaleElementReferenceException,
+    TimeoutException,
+    WebDriverException,
+)
+from selenium.webdriver.chrome.webdriver import WebDriver
+from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
-from selenium.webdriver.common.action_chains import ActionChains
-from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.chrome.webdriver import WebDriver
-from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
-import allure
-import time
-import logging
+from selenium.webdriver.support.ui import WebDriverWait
 
 from ..utils.time_utils import get_time_str
+
+logger = logging.getLogger(__name__)
+
+
+class WebActionError(Exception):
+    """Web 操作失敗，包含定位器與底層 Selenium 例外資訊。"""
 
 
 class Web:
@@ -27,28 +37,28 @@ class Web:
     def Get(self, url: str) -> None:
         """跳轉頁面"""
         self.driver.get(url)
-        logging.info(f"Get {url} — Success")
+        logger.info(f"Get {url} — Success")
 
     def current_url(self) -> str:
         """取得當前頁面網址"""
         url = self.driver.current_url
-        logging.info(f"current_url = {url}")
+        logger.info(f"current_url = {url}")
         return url
 
     def Refresh(self) -> None:
         """重新整理頁面"""
         self.driver.refresh()
-        logging.info("Refresh — Success")
+        logger.info("Refresh — Success")
 
     def Back(self) -> None:
         """上一頁"""
         self.driver.back()
-        logging.info("Back — Success")
+        logger.info("Back — Success")
 
     def Forward(self) -> None:
         """下一頁"""
         self.driver.forward()
-        logging.info("Forward — Success")
+        logger.info("Forward — Success")
 
     # ── 視窗 / Frame 切換 ─────────────────────────────────────────────────────
 
@@ -56,25 +66,25 @@ class Web:
         """切換 window（以索引指定）"""
         try:
             handles = self.driver.window_handles
-            logging.debug(f"window_handles = {handles}")
+            logger.debug(f"window_handles = {handles}")
             self.driver.switch_to.window(handles[index])
-            logging.info(f"Switch_to_window [{index}] — Success")
-        except IndexError:
-            raise Exception(
+            logger.info(f"Switch_to_window [{index}] — Success")
+        except IndexError as e:
+            raise WebActionError(
                 f"Switch_to_window: index={index} 超出範圍，目前視窗數={len(self.driver.window_handles)}"
-            )
-        except Exception as e:
-            raise Exception(f"Switch_to_window [{index}]，{e}")
+            ) from e
+        except WebDriverException as e:
+            raise WebActionError(f"Switch_to_window [{index}]，{e}") from e
 
     def Switch_to_frame(self, id_or_name: str) -> None:
         """切換 frame"""
         self.driver.switch_to.frame(id_or_name)
-        logging.info(f"Switch_to_frame '{id_or_name}' — Success")
+        logger.info(f"Switch_to_frame '{id_or_name}' — Success")
 
     def Switch_to_default_content(self) -> None:
         """切回 default_content"""
         self.driver.switch_to.default_content()
-        logging.info("Switch_to_default_content — Success")
+        logger.info("Switch_to_default_content — Success")
 
     # ── 元素互動 ──────────────────────────────────────────────────────────────
 
@@ -86,14 +96,14 @@ class Web:
                     WebDriverWait(self.driver, self.timeout).until(
                         EC.element_to_be_clickable((By.XPATH, located))
                     ).click()
-                    logging.info(f"Click '{located}' — Success")
+                    logger.info(f"Click '{located}' — Success")
                     return
                 except StaleElementReferenceException:
                     if attempt == 2:
                         raise
                     time.sleep(0.5)
-        except Exception as e:
-            raise Exception(f"located = {located}，{e}")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
 
     def Send_keys(self, located: str, keys: str) -> None:
         """輸入文字（等待可點擊）"""
@@ -101,10 +111,10 @@ class Web:
             WebDriverWait(self.driver, self.timeout).until(
                 EC.element_to_be_clickable((By.XPATH, located))
             ).send_keys(keys)
-            logging.info(f"Send_keys '{located}' — Success")
-            logging.debug(f"keys = {keys}")
-        except Exception as e:
-            raise Exception(f"located = {located}，{e}")
+            logger.info(f"Send_keys '{located}' — Success")
+            logger.debug(f"keys = {keys}")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
 
     def Click_presence(self, located: str) -> None:
         """點擊（元素存在於 DOM 即可，不一定可見）"""
@@ -112,9 +122,9 @@ class Web:
             WebDriverWait(self.driver, self.timeout).until(
                 EC.presence_of_element_located((By.XPATH, located))
             ).click()
-            logging.info(f"Click_presence '{located}' — Success")
-        except Exception as e:
-            raise Exception(f"located = {located}，{e}")
+            logger.info(f"Click_presence '{located}' — Success")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
 
     def Send_keys_presence(self, located: str, keys: str) -> None:
         """輸入文字（元素存在於 DOM 即可）"""
@@ -122,10 +132,10 @@ class Web:
             WebDriverWait(self.driver, self.timeout).until(
                 EC.presence_of_element_located((By.XPATH, located))
             ).send_keys(keys)
-            logging.info(f"Send_keys_presence '{located}' — Success")
-            logging.debug(f"keys = {keys}")
-        except Exception as e:
-            raise Exception(f"located = {located}，{e}")
+            logger.info(f"Send_keys_presence '{located}' — Success")
+            logger.debug(f"keys = {keys}")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
 
     def Delete(self, located: str) -> None:
         """清空輸入框內容"""
@@ -133,20 +143,18 @@ class Web:
             WebDriverWait(self.driver, self.timeout).until(
                 EC.element_to_be_clickable((By.XPATH, located))
             ).send_keys(Keys.CONTROL + "a" + Keys.DELETE)
-            logging.info(f"Delete '{located}' — Success")
-        except Exception as e:
-            raise Exception(f"located = {located}，{e}")
+            logger.info(f"Delete '{located}' — Success")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
 
     def Execute_script(self, script: str) -> object:
         """讓瀏覽器執行 JavaScript 指令"""
         try:
             value = self.driver.execute_script(script)
-            logging.debug(
-                f"script = {script}，value = {value} — Execute_script Success"
-            )
+            logger.debug(f"script = {script}，value = {value} — Execute_script Success")
             return value
-        except Exception as e:
-            raise Exception(f"script = {script}，{e}")
+        except WebDriverException as e:
+            raise WebActionError(f"script = {script}，{e}") from e
 
     # ── 讀取元素 ──────────────────────────────────────────────────────────────
 
@@ -158,15 +166,15 @@ class Web:
                 .until(EC.visibility_of_element_located((By.XPATH, located)))
                 .text
             )
-            logging.info(f"Text '{located}' — Success")
-            logging.debug(f"text = {value}")
+            logger.info(f"Text '{located}' — Success")
+            logger.debug(f"text = {value}")
             return value
-        except Exception as e:
-            raise Exception(f"located = {located}，{e}")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
 
     # ── 元素狀態判斷 ──────────────────────────────────────────────────────────
 
-    def Is_displayed(self, located: str, timeout: Union[None, int] = None) -> bool:
+    def Is_displayed(self, located: str, timeout: None | int = None) -> bool:
         """判斷元素是否顯示；元素不可見或逾時回傳 False，其他例外才往上拋"""
         if timeout is None:
             timeout = self.timeout
@@ -174,15 +182,15 @@ class Web:
             WebDriverWait(self.driver, timeout).until(
                 EC.visibility_of_element_located((By.XPATH, located))
             )
-            logging.debug(f"Is_displayed '{located}' ? True")
+            logger.debug(f"Is_displayed '{located}' ? True")
             return True
         except TimeoutException:
-            logging.debug(f"Is_displayed '{located}' ? False")
+            logger.debug(f"Is_displayed '{located}' ? False")
             return False
-        except Exception as e:
-            raise Exception(f"located = {located}，{e}")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
 
-    def Is_enabled(self, located: str, timeout: Union[None, int] = None) -> bool:
+    def Is_enabled(self, located: str, timeout: None | int = None) -> bool:
         """判斷元素是否可用；逾時（元素不可見）回傳 False"""
         if timeout is None:
             timeout = self.timeout
@@ -192,15 +200,15 @@ class Web:
                 .until(EC.visibility_of_element_located((By.XPATH, located)))
                 .is_enabled()
             )
-            logging.debug(f"Is_enabled '{located}' ? {enabled}")
+            logger.debug(f"Is_enabled '{located}' ? {enabled}")
             return enabled
         except TimeoutException:
-            logging.debug(f"Is_enabled '{located}' ? False (timeout)")
+            logger.debug(f"Is_enabled '{located}' ? False (timeout)")
             return False
-        except Exception as e:
-            raise Exception(f"located = {located}，{e}")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
 
-    def Is_selected(self, located: str, timeout: Union[None, int] = None) -> bool:
+    def Is_selected(self, located: str, timeout: None | int = None) -> bool:
         """判斷元素是否被選取；逾時（元素不可見）回傳 False"""
         if timeout is None:
             timeout = self.timeout
@@ -210,15 +218,15 @@ class Web:
                 .until(EC.visibility_of_element_located((By.XPATH, located)))
                 .is_selected()
             )
-            logging.debug(f"Is_selected '{located}' ? {selected}")
+            logger.debug(f"Is_selected '{located}' ? {selected}")
             return selected
         except TimeoutException:
-            logging.debug(f"Is_selected '{located}' ? False (timeout)")
+            logger.debug(f"Is_selected '{located}' ? False (timeout)")
             return False
-        except Exception as e:
-            raise Exception(f"located = {located}，{e}")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
 
-    def Is_invisible(self, located: str, timeout: Union[None, int] = None) -> bool:
+    def Is_invisible(self, located: str, timeout: None | int = None) -> bool:
         """等待元素消失；逾時（元素仍可見）回傳 False"""
         if timeout is None:
             timeout = self.timeout
@@ -228,13 +236,13 @@ class Web:
                     EC.invisibility_of_element_located((By.XPATH, located))
                 )
             )
-            logging.debug(f"Is_invisible '{located}' ? {invisible}")
+            logger.debug(f"Is_invisible '{located}' ? {invisible}")
             return invisible
         except TimeoutException:
-            logging.debug(f"Is_invisible '{located}' ? False (timeout)")
+            logger.debug(f"Is_invisible '{located}' ? False (timeout)")
             return False
-        except Exception as e:
-            raise Exception(f"located = {located}，{e}")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
 
     # ── ActionChains ──────────────────────────────────────────────────────────
 
@@ -265,13 +273,13 @@ class Web:
         """接受 alert"""
         WebDriverWait(self.driver, self.timeout).until(EC.alert_is_present())
         self.driver.switch_to.alert.accept()
-        logging.info("switch_to_alert_accept — Success")
+        logger.info("switch_to_alert_accept — Success")
 
     def switch_to_alert_dismiss(self) -> None:
         """拒絕 alert"""
         WebDriverWait(self.driver, self.timeout).until(EC.alert_is_present())
         self.driver.switch_to.alert.dismiss()
-        logging.info("switch_to_alert_dismiss — Success")
+        logger.info("switch_to_alert_dismiss — Success")
 
     def Get_alert_text(self) -> str:
         """取得 alert 文字並自動接受，避免 alert 殘留阻塞後續操作"""
@@ -279,8 +287,8 @@ class Web:
         alert = self.driver.switch_to.alert
         text = alert.text
         alert.accept()
-        logging.info("Get_alert_text — Success")
-        logging.debug(f"alert text = {text}")
+        logger.info("Get_alert_text — Success")
+        logger.debug(f"alert text = {text}")
         return text
 
     # ── 截圖 ──────────────────────────────────────────────────────────────────
@@ -297,6 +305,6 @@ class Web:
                 name=image_name,
                 attachment_type=allure.attachment_type.PNG,
             )
-            logging.info(f"Screenshot '{image_name}' — Success")
-        except Exception as e:
-            raise Exception(f"name = {name}，{e}")
+            logger.info(f"Screenshot '{image_name}' — Success")
+        except WebDriverException as e:
+            raise WebActionError(f"name = {name}，{e}") from e

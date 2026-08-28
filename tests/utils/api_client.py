@@ -1,5 +1,8 @@
 import logging
+
 import requests
+
+logger = logging.getLogger(__name__)
 
 _session = requests.Session()
 
@@ -9,5 +12,5 @@ def check_status_code(url: str, timeout: int = 5) -> int:
     try:
         return _session.get(url, timeout=timeout).status_code
     except requests.RequestException as e:
-        logging.warning(f"check_status_code failed for {url}: {e}")
+        logger.warning(f"check_status_code failed for {url}: {e}")
         return 0

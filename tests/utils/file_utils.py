@@ -1,6 +1,12 @@
+import logging
 import os
 import shutil
-import logging
+
+logger = logging.getLogger(__name__)
+
+
+class FileCleanupError(Exception):
+    """刪除下載資料夾失敗。"""
 
 
 def rmtree_download(path: str) -> None:
@@ -8,8 +14,8 @@ def rmtree_download(path: str) -> None:
     try:
         if os.path.isdir(path):
             shutil.rmtree(path)
-            logging.info("rmtree_download — Done！")
+            logger.info("rmtree_download — Done！")
         else:
-            logging.warning("rmtree_download — 路徑不存在，略過。")
-    except Exception as e:
-        raise Exception(e) from e
+            logger.warning("rmtree_download — 路徑不存在，略過。")
+    except OSError as e:
+        raise FileCleanupError(f"path = {path}，{e}") from e
