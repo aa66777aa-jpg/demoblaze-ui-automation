@@ -1,7 +1,5 @@
-# 工作流程名稱：Python 測試執行器 (Windows 環境)
-name: Python Test Runner (Windows)
+name: UI Automation CI & Allure Report
 
-# 觸發條件
 on:
   push:
     branches: [ "main" ]
@@ -9,98 +7,103 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
-# 定義環境變數
 env:
   CI: "true"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
-# GitHub Pages 部署所需權限
 permissions:
   contents: read
   pages: write
   id-token: write
 
+concurrency:
+  group: "pages-${{ github.ref }}"
+  cancel-in-progress: false
+
 jobs:
   build:
-    # 修改：將運行環境改為 Windows 最新版本
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
 
     steps:
-    # 步驟 1：簽出程式碼
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    # 步驟 2：安裝 uv
-    - name: Install uv
-      uses: astral-sh/setup-uv@v6
-      with:
-        python-version: "3.10"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.10"
+          enable-cache: true
 
-    # 步驟 3：自動抓取最新版 Allure 並安裝
-    - name: Install Latest Allure
-      shell: powershell
-      run: |
-        # 1. 透過 GitHub API 獲取最新正式版的下載資訊
-        $repo = "allure-framework/allure2"
-        $latestRelease = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest"
+      - name: Set up Google Chrome
+        uses: browser-actions/setup-chrome@v1
 
-        # 2. 篩選出 .zip 結尾的下載連結
-        $asset = $latestRelease.assets | Where-Object { $_.name -like "allure-*.zip" } | Select-Object -First 1
-        $url = $asset.browser_download_url
-        $output = "allure_latest.zip"
+      - name: Install Python dependencies
+        run: uv sync --locked
 
-        Write-Host "偵測到最新版本: $($latestRelease.tag_name)"
-        Write-Host "正在從 $url 下載..."
+      - name: Run Ruff lint & format check
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
 
-        # 3. 下載並解壓縮
-        Invoke-WebRequest -Uri $url -OutFile $output
-        Expand-Archive -Path $output -DestinationPath .
+      - name: Install Latest Allure CLI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=$(gh release view --repo allure-framework/allure2 --json tagName --jq '.tagName')
+          VERSION="${TAG#v}"
+          URL="https://github.com/allure-framework/allure2/releases/download/${TAG}/allure-${VERSION}.tgz"
+          echo "Downloading Allure ${TAG} from ${URL}..."
+          curl -fsSL "${URL}" -o /tmp/allure.tgz
+          sudo mkdir -p /opt/allure
+          sudo tar -xzf /tmp/allure.tgz -C /opt/allure --strip-components=1
+          echo "/opt/allure/bin" >> "$GITHUB_PATH"
 
-        # 4. 動態尋找解壓後的資料夾 (資料夾名稱通常叫 allure-2.x.x)
-        $unzippedFolder = Get-ChildItem -Directory -Filter "allure-*" | Select-Object -First 1
+      - name: Run UI automation tests
+        run: uv run python -m pytest
 
-        # 5. 移動到固定路徑 C:\allure (如果已存在則刪除舊的)
-        if (Test-Path "C:\allure") { Remove-Item -Path "C:\allure" -Recurse -Force }
-        Move-Item -Path $unzippedFolder.FullName -Destination "C:\allure"
+      - name: Write Allure CI executor metadata
+        if: always()
+        run: |
+          mkdir -p allure-results
+          cat <<EOF > allure-results/executor.json
+          {
+            "name": "GitHub Actions",
+            "type": "github",
+            "buildOrder": ${{ github.run_number }},
+            "buildName": "${{ github.workflow }} #${{ github.run_number }}",
+            "buildUrl": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+            "reportName": "DemoBlaze UI Automation Allure Report"
+          }
+          EOF
 
-        # 6. 將 bin 資料夾加入 GitHub Actions 的 PATH 環境變數
-        echo "C:\allure\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Generate Allure HTML Report
+        if: always()
+        run: allure generate allure-results -o allure-report --clean
 
-        Write-Host "Allure 成功安裝至 C:\allure\bin"
+      - name: Upload Allure Report artifact (for PR & workflow inspection)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report/
+          retention-days: 14
 
-    # 步驟 4：安裝 Python 相關依賴套件
-    - name: Install dependencies
-      run: uv sync
-
-    # 步驟 5：執行測試
-    - name: Run test script
-      # 即使測試失敗也繼續執行，以便上傳報告
-      continue-on-error: true
-      run: uv run python -m pytest
-
-    # 步驟 6：產生 Allure HTML 報告
-    - name: Generate Allure Report
-      if: always()
-      shell: powershell
-      run: allure generate allure-results -o allure-report --clean
-
-    # 步驟 7：上傳 GitHub Pages artifact
-    - name: Upload Pages artifact
-      if: always()
-      uses: actions/upload-pages-artifact@v3
-      with:
-        path: allure-report/
+      - name: Upload GitHub Pages artifact
+        if: always() && (github.ref == 'refs/heads/main') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report/
 
   deploy:
     needs: build
-    # 僅在推送到 main 時部署，避免 PR 的權限問題
-    if: always() && (github.ref == 'refs/heads/main') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # 即使測試有非預期失敗 (needs.build.result == 'failure')，只要非取消且在 main 分支，仍照常部署最新失敗報告至 GitHub Pages
+    if: always() && needs.build.result != 'cancelled' && (github.ref == 'refs/heads/main') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-    - name: Deploy to GitHub Pages
-      id: deployment
-      uses: actions/deploy-pages@v4
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

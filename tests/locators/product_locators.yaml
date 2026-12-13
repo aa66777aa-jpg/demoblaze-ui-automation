@@ -1,4 +1,4 @@
-# 商品頁面元素定位器
-# 注意：商品名稱（如 Sony vaio i5）透過 ProductPage.select(name) 動態建立 XPath，
-# 不需要在此逐一定義各商品。
-Add to cart: //a[text()='Add to cart']
+# 商品列表與商品明細頁元素定位器
+# product_link 為樣板定位器，由 ProductPage.select(product_name) 帶入商品名稱
+product_link: "//a[normalize-space()='{product_name}']"
+add_to_cart: "//a[normalize-space()='Add to cart']"

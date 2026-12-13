@@ -1,12 +1,13 @@
-# True or False
+# 執行環境設定（亦可透過環境變數 HEADLESS=false 或 pytest --headed 覆寫）
 headless: True
+timeout: 25
 
-# URL
+# 測試目標網址
 demoblaze: https://www.demoblaze.com/
-bycat: https://api.demoblaze.com/bycat
 
 # 正向測試用購買資料
 purchase:
   product: Sony vaio i5
+  expected_amount: 790 USD
   name: Charles
   card: "1234567890"

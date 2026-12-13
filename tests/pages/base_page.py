@@ -1,22 +1,23 @@
 import logging
-import time
 
 import allure
 from selenium.common.exceptions import (
+    NoAlertPresentException,
     StaleElementReferenceException,
     TimeoutException,
     WebDriverException,
 )
 from selenium.webdriver.chrome.webdriver import WebDriver
-from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
+from ..utils.data_loader import load_config
 from ..utils.time_utils import get_time_str
 
 logger = logging.getLogger(__name__)
+_DEFAULT_TIMEOUT: int = int(load_config().get("timeout", 25))
 
 
 class WebActionError(Exception):
@@ -25,286 +26,230 @@ class WebActionError(Exception):
 
 class Web:
     """Selenium WebDriver 操作的底層封裝。
-    所有頁面操作皆繼承或組合此類別，不應直接在測試案例中使用。
+
+    統一處理 Explicit Wait、StaleElement 自動重試、例外包裝與日誌紀錄；
+    所有頁面操作皆組合此類別，不應直接在測試案例中使用。
     """
 
-    def __init__(self, driver: WebDriver):
+    def __init__(self, driver: WebDriver, timeout: int = _DEFAULT_TIMEOUT) -> None:
         self.driver = driver
-        self.timeout = 10
+        self.timeout = timeout
+
+    def _wait(
+        self,
+        timeout: int | None = None,
+        *,
+        ignore_stale: bool = False,
+    ) -> WebDriverWait[WebDriver]:
+        """建立標準 WebDriverWait，需要時自動忽略 StaleElementReferenceException 以取代固定秒數重試。"""
+        actual_timeout = self.timeout if timeout is None else timeout
+        ignored = (StaleElementReferenceException,) if ignore_stale else ()
+        return WebDriverWait(
+            self.driver,
+            actual_timeout,
+            ignored_exceptions=ignored,
+        )
 
     # ── 頁面導覽 ──────────────────────────────────────────────────────────────
 
-    def Get(self, url: str) -> None:
-        """跳轉頁面"""
-        self.driver.get(url)
-        logger.info(f"Get {url} — Success")
+    def get(self, url: str) -> None:
+        """前往指定網址。"""
+        try:
+            self.driver.get(url)
+            logger.info(f"get '{url}' — Success")
+        except WebDriverException as e:
+            raise WebActionError(f"url = {url}，{e}") from e
 
     def current_url(self) -> str:
-        """取得當前頁面網址"""
+        """取得當前頁面網址。"""
         url = self.driver.current_url
         logger.info(f"current_url = {url}")
         return url
 
-    def Refresh(self) -> None:
-        """重新整理頁面"""
-        self.driver.refresh()
-        logger.info("Refresh — Success")
-
-    def Back(self) -> None:
-        """上一頁"""
-        self.driver.back()
-        logger.info("Back — Success")
-
-    def Forward(self) -> None:
-        """下一頁"""
-        self.driver.forward()
-        logger.info("Forward — Success")
-
-    # ── 視窗 / Frame 切換 ─────────────────────────────────────────────────────
-
-    def Switch_to_window(self, index: int) -> None:
-        """切換 window（以索引指定）"""
+    def refresh(self) -> None:
+        """重新整理當前頁面。"""
         try:
-            handles = self.driver.window_handles
-            logger.debug(f"window_handles = {handles}")
-            self.driver.switch_to.window(handles[index])
-            logger.info(f"Switch_to_window [{index}] — Success")
-        except IndexError as e:
-            raise WebActionError(
-                f"Switch_to_window: index={index} 超出範圍，目前視窗數={len(self.driver.window_handles)}"
-            ) from e
+            self.driver.refresh()
+            logger.info("refresh — Success")
         except WebDriverException as e:
-            raise WebActionError(f"Switch_to_window [{index}]，{e}") from e
-
-    def Switch_to_frame(self, id_or_name: str) -> None:
-        """切換 frame"""
-        self.driver.switch_to.frame(id_or_name)
-        logger.info(f"Switch_to_frame '{id_or_name}' — Success")
-
-    def Switch_to_default_content(self) -> None:
-        """切回 default_content"""
-        self.driver.switch_to.default_content()
-        logger.info("Switch_to_default_content — Success")
+            raise WebActionError(f"refresh failed，{e}") from e
 
     # ── 元素互動 ──────────────────────────────────────────────────────────────
 
-    def Click(self, located: str) -> None:
-        """點擊（可點擊狀態，含 StaleElement 自動重試）"""
+    def find_visible(self, located: str, timeout: int | None = None) -> WebElement:
+        """等待並回傳可見的 WebElement（供後續檢查其 staleness 等進階同步使用）。"""
         try:
-            for attempt in range(3):
-                try:
-                    WebDriverWait(self.driver, self.timeout).until(
-                        EC.element_to_be_clickable((By.XPATH, located))
-                    ).click()
-                    logger.info(f"Click '{located}' — Success")
-                    return
-                except StaleElementReferenceException:
-                    if attempt == 2:
-                        raise
-                    time.sleep(0.5)
-        except WebDriverException as e:
-            raise WebActionError(f"located = {located}，{e}") from e
-
-    def Send_keys(self, located: str, keys: str) -> None:
-        """輸入文字（等待可點擊）"""
-        try:
-            WebDriverWait(self.driver, self.timeout).until(
-                EC.element_to_be_clickable((By.XPATH, located))
-            ).send_keys(keys)
-            logger.info(f"Send_keys '{located}' — Success")
-            logger.debug(f"keys = {keys}")
-        except WebDriverException as e:
-            raise WebActionError(f"located = {located}，{e}") from e
-
-    def Click_presence(self, located: str) -> None:
-        """點擊（元素存在於 DOM 即可，不一定可見）"""
-        try:
-            WebDriverWait(self.driver, self.timeout).until(
-                EC.presence_of_element_located((By.XPATH, located))
-            ).click()
-            logger.info(f"Click_presence '{located}' — Success")
-        except WebDriverException as e:
-            raise WebActionError(f"located = {located}，{e}") from e
-
-    def Send_keys_presence(self, located: str, keys: str) -> None:
-        """輸入文字（元素存在於 DOM 即可）"""
-        try:
-            WebDriverWait(self.driver, self.timeout).until(
-                EC.presence_of_element_located((By.XPATH, located))
-            ).send_keys(keys)
-            logger.info(f"Send_keys_presence '{located}' — Success")
-            logger.debug(f"keys = {keys}")
-        except WebDriverException as e:
-            raise WebActionError(f"located = {located}，{e}") from e
-
-    def Delete(self, located: str) -> None:
-        """清空輸入框內容"""
-        try:
-            WebDriverWait(self.driver, self.timeout).until(
-                EC.element_to_be_clickable((By.XPATH, located))
-            ).send_keys(Keys.CONTROL + "a" + Keys.DELETE)
-            logger.info(f"Delete '{located}' — Success")
-        except WebDriverException as e:
-            raise WebActionError(f"located = {located}，{e}") from e
-
-    def Execute_script(self, script: str) -> object:
-        """讓瀏覽器執行 JavaScript 指令"""
-        try:
-            value = self.driver.execute_script(script)
-            logger.debug(f"script = {script}，value = {value} — Execute_script Success")
-            return value
-        except WebDriverException as e:
-            raise WebActionError(f"script = {script}，{e}") from e
-
-    # ── 讀取元素 ──────────────────────────────────────────────────────────────
-
-    def Text(self, located: str) -> str:
-        """讀取元素文字（等待可見）"""
-        try:
-            value = (
-                WebDriverWait(self.driver, self.timeout)
-                .until(EC.visibility_of_element_located((By.XPATH, located)))
-                .text
+            return self._wait(timeout).until(
+                EC.visibility_of_element_located((By.XPATH, located))
             )
-            logger.info(f"Text '{located}' — Success")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
+
+    def wait_until_stale(self, element: WebElement, timeout: int | None = None) -> None:
+        """等待舊 DOM 元素失效，確保非同步 AJAX 列表刷新已完成。"""
+        try:
+            self._wait(timeout).until(EC.staleness_of(element))
+            logger.debug("wait_until_stale — DOM 已刷新")
+        except WebDriverException as e:
+            raise WebActionError(f"wait_until_stale 逾時，{e}") from e
+
+    def click(self, located: str) -> None:
+        """等待元素可點擊後執行點擊；若遇 DOM 瞬間重繪則由 WebDriverWait 自動重試。"""
+
+        def _click_when_clickable(driver: WebDriver) -> bool:
+            elem = EC.element_to_be_clickable((By.XPATH, located))(driver)
+            if not elem:
+                return False
+            elem.click()
+            return True
+
+        try:
+            self._wait(ignore_stale=True).until(_click_when_clickable)
+            logger.info(f"click '{located}' — Success")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
+
+    def send_keys(self, located: str, keys: str) -> None:
+        """等待輸入框可互動後輸入文字。"""
+
+        def _send_when_clickable(driver: WebDriver) -> bool:
+            elem = EC.element_to_be_clickable((By.XPATH, located))(driver)
+            if not elem:
+                return False
+            elem.send_keys(keys)
+            return True
+
+        try:
+            self._wait(ignore_stale=True).until(_send_when_clickable)
+            logger.info(f"send_keys '{located}' — Success")
+            logger.debug(f"keys = {keys}")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
+
+    def clear(self, located: str) -> None:
+        """跨平台清空輸入框內容（不使用作業系統綁定的快捷鍵）。"""
+
+        def _clear_when_clickable(driver: WebDriver) -> bool:
+            elem = EC.element_to_be_clickable((By.XPATH, located))(driver)
+            if not elem:
+                return False
+            elem.clear()
+            return True
+
+        try:
+            self._wait(ignore_stale=True).until(_clear_when_clickable)
+            logger.info(f"clear '{located}' — Success")
+        except WebDriverException as e:
+            raise WebActionError(f"located = {located}，{e}") from e
+
+    # ── 讀取元素與狀態判斷 ────────────────────────────────────────────────────
+
+    def text(self, located: str) -> str:
+        """等待元素可見後讀取其文字內容。"""
+
+        def _read_when_visible(driver: WebDriver) -> tuple[str] | bool:
+            elem = EC.visibility_of_element_located((By.XPATH, located))(driver)
+            if not elem:
+                return False
+            # 以單元素 tuple 包裝，避免可見元素的空字串被 WebDriverWait 視為未就緒而逾時
+            return (elem.text,)
+
+        try:
+            result = self._wait(ignore_stale=True).until(_read_when_visible)
+            assert isinstance(result, tuple)
+            value = result[0]
+            logger.info(f"text '{located}' — Success")
             logger.debug(f"text = {value}")
             return value
         except WebDriverException as e:
             raise WebActionError(f"located = {located}，{e}") from e
 
-    # ── 元素狀態判斷 ──────────────────────────────────────────────────────────
-
-    def Is_displayed(self, located: str, timeout: None | int = None) -> bool:
-        """判斷元素是否顯示；元素不可見或逾時回傳 False，其他例外才往上拋"""
-        if timeout is None:
-            timeout = self.timeout
+    def is_displayed(self, located: str, timeout: int | None = None) -> bool:
+        """判斷元素是否在指定時間內顯示；逾時回傳 False，其他異常往上拋。"""
         try:
-            WebDriverWait(self.driver, timeout).until(
+            self._wait(timeout).until(
                 EC.visibility_of_element_located((By.XPATH, located))
             )
-            logger.debug(f"Is_displayed '{located}' ? True")
+            logger.debug(f"is_displayed '{located}' ? True")
             return True
         except TimeoutException:
-            logger.debug(f"Is_displayed '{located}' ? False")
+            logger.debug(f"is_displayed '{located}' ? False")
             return False
         except WebDriverException as e:
             raise WebActionError(f"located = {located}，{e}") from e
 
-    def Is_enabled(self, located: str, timeout: None | int = None) -> bool:
-        """判斷元素是否可用；逾時（元素不可見）回傳 False"""
-        if timeout is None:
-            timeout = self.timeout
-        try:
-            enabled = (
-                WebDriverWait(self.driver, timeout)
-                .until(EC.visibility_of_element_located((By.XPATH, located)))
-                .is_enabled()
-            )
-            logger.debug(f"Is_enabled '{located}' ? {enabled}")
-            return enabled
-        except TimeoutException:
-            logger.debug(f"Is_enabled '{located}' ? False (timeout)")
-            return False
-        except WebDriverException as e:
-            raise WebActionError(f"located = {located}，{e}") from e
-
-    def Is_selected(self, located: str, timeout: None | int = None) -> bool:
-        """判斷元素是否被選取；逾時（元素不可見）回傳 False"""
-        if timeout is None:
-            timeout = self.timeout
-        try:
-            selected = (
-                WebDriverWait(self.driver, timeout)
-                .until(EC.visibility_of_element_located((By.XPATH, located)))
-                .is_selected()
-            )
-            logger.debug(f"Is_selected '{located}' ? {selected}")
-            return selected
-        except TimeoutException:
-            logger.debug(f"Is_selected '{located}' ? False (timeout)")
-            return False
-        except WebDriverException as e:
-            raise WebActionError(f"located = {located}，{e}") from e
-
-    def Is_invisible(self, located: str, timeout: None | int = None) -> bool:
-        """等待元素消失；逾時（元素仍可見）回傳 False"""
-        if timeout is None:
-            timeout = self.timeout
+    def is_invisible(self, located: str, timeout: int | None = None) -> bool:
+        """等待元素消失；逾時（元素仍可見）回傳 False。"""
         try:
             invisible = bool(
-                WebDriverWait(self.driver, timeout).until(
+                self._wait(timeout).until(
                     EC.invisibility_of_element_located((By.XPATH, located))
                 )
             )
-            logger.debug(f"Is_invisible '{located}' ? {invisible}")
+            logger.debug(f"is_invisible '{located}' ? {invisible}")
             return invisible
         except TimeoutException:
-            logger.debug(f"Is_invisible '{located}' ? False (timeout)")
+            logger.debug(f"is_invisible '{located}' ? False (timeout)")
             return False
         except WebDriverException as e:
             raise WebActionError(f"located = {located}，{e}") from e
 
-    # ── ActionChains ──────────────────────────────────────────────────────────
-
-    def actions_move_to_element(self, located: str) -> None:
-        """將游標移到元素上（hover）"""
-        actions = ActionChains(self.driver)
-        actions.move_to_element(
-            WebDriverWait(self.driver, self.timeout).until(
-                EC.visibility_of_element_located((By.XPATH, located))
-            )
-        )
-        actions.perform()
-
-    def actions_click(self, located: str) -> None:
-        """移動到元素後點擊"""
-        actions = ActionChains(self.driver)
-        actions.move_to_element(
-            WebDriverWait(self.driver, self.timeout).until(
-                EC.element_to_be_clickable((By.XPATH, located))
-            )
-        )
-        actions.click()
-        actions.perform()
-
     # ── Alert 處理 ────────────────────────────────────────────────────────────
 
-    def switch_to_alert_accept(self) -> None:
-        """接受 alert"""
-        WebDriverWait(self.driver, self.timeout).until(EC.alert_is_present())
-        self.driver.switch_to.alert.accept()
-        logger.info("switch_to_alert_accept — Success")
+    def accept_alert(self) -> None:
+        """等待並接受瀏覽器原生 Alert。"""
+        try:
+            alert = self._wait().until(EC.alert_is_present())
+            alert.accept()
+            logger.info("accept_alert — Success")
+        except WebDriverException as e:
+            raise WebActionError(f"accept_alert failed，{e}") from e
 
-    def switch_to_alert_dismiss(self) -> None:
-        """拒絕 alert"""
-        WebDriverWait(self.driver, self.timeout).until(EC.alert_is_present())
-        self.driver.switch_to.alert.dismiss()
-        logger.info("switch_to_alert_dismiss — Success")
+    def dismiss_alert(self) -> None:
+        """等待並關閉（取消）瀏覽器原生 Alert。"""
+        try:
+            alert = self._wait().until(EC.alert_is_present())
+            alert.dismiss()
+            logger.info("dismiss_alert — Success")
+        except WebDriverException as e:
+            raise WebActionError(f"dismiss_alert failed，{e}") from e
 
-    def Get_alert_text(self) -> str:
-        """取得 alert 文字並自動接受，避免 alert 殘留阻塞後續操作"""
-        WebDriverWait(self.driver, self.timeout).until(EC.alert_is_present())
-        alert = self.driver.switch_to.alert
+    def get_alert_text(self, timeout: int | None = None) -> str:
+        """等待並讀取 Alert 文字後自動接受，避免殘留彈窗阻塞後續操作或截圖。"""
+        alert = self._wait(timeout).until(EC.alert_is_present())
         text = alert.text
         alert.accept()
-        logger.info("Get_alert_text — Success")
+        logger.info("get_alert_text — Success")
         logger.debug(f"alert text = {text}")
         return text
 
     # ── 截圖 ──────────────────────────────────────────────────────────────────
 
-    def Screenshot(self, name: str) -> None:
-        """截圖並附加至 Allure 報告"""
+    def screenshot(self, name: str) -> None:
+        """擷取當前畫面並附加至 Allure 報告；若有未關閉的 Alert 先記錄並關閉以免截圖失敗。"""
         try:
-            WebDriverWait(self.driver, self.timeout).until(
+            try:
+                alert = self.driver.switch_to.alert
+                alert_text = alert.text
+                allure.attach(
+                    alert_text,
+                    name=f"{name}_unhandled_alert",
+                    attachment_type=allure.attachment_type.TEXT,
+                )
+                alert.accept()
+                logger.warning(f"screenshot 前偵測到未關閉 Alert：{alert_text}")
+            except NoAlertPresentException:
+                pass
+
+            self._wait().until(
                 lambda d: d.execute_script("return document.readyState") == "complete"
             )
-            image_name = name + get_time_str()
+            image_name = f"{name}{get_time_str()}"
             allure.attach(
                 self.driver.get_screenshot_as_png(),
                 name=image_name,
                 attachment_type=allure.attachment_type.PNG,
             )
-            logger.info(f"Screenshot '{image_name}' — Success")
+            logger.info(f"screenshot '{image_name}' — Success")
         except WebDriverException as e:
             raise WebActionError(f"name = {name}，{e}") from e

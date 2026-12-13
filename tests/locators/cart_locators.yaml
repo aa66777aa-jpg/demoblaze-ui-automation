@@ -1,8 +1,9 @@
-# 購物車與結帳頁面元素定位器
-Cart: //a[text()='Cart']
-Place Order: //button[text()='Place Order']
-name: //input[@id='name']
-Credit card: //input[@id='card']
-Purchase: //button[text()='Purchase']
-Thank you for your purchase!: //h2[text()='Thank you for your purchase!']
-lead text-muted: //p[@class='lead text-muted ']
+# 購物車與結帳彈窗元素定位器
+cart_nav: "//a[@id='cartur']"
+cart_rows: "//tbody[@id='tbodyid']/tr"
+place_order_button: "//button[normalize-space()='Place Order']"
+name_input: "//input[@id='name']"
+card_input: "//input[@id='card']"
+purchase_button: "//button[normalize-space()='Purchase']"
+success_heading: "//h2[normalize-space()='Thank you for your purchase!']"
+checkout_info: "//p[contains(@class, 'lead') and contains(@class, 'text-muted')]"
