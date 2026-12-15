@@ -2,13 +2,16 @@ name: UI Automation CI & Allure Report
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
   workflow_dispatch:
 
 env:
   CI: "true"
+  PYTHON_VERSION: "3.10"
+  ALLURE_RESULTS_DIR: "allure-results"
+  ALLURE_REPORT_DIR: "allure-report"
 
 permissions:
   contents: read
@@ -27,10 +30,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Install uv
+      - name: Set up uv and Python
         uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: "3.10"
+          python-version: ${{ env.PYTHON_VERSION }}
           enable-cache: true
 
       - name: Set up Google Chrome
@@ -48,6 +51,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           TAG=$(gh release view --repo allure-framework/allure2 --json tagName --jq '.tagName')
           VERSION="${TAG#v}"
           URL="https://github.com/allure-framework/allure2/releases/download/${TAG}/allure-${VERSION}.tgz"
@@ -58,13 +62,13 @@ jobs:
           echo "/opt/allure/bin" >> "$GITHUB_PATH"
 
       - name: Run UI automation tests
-        run: uv run python -m pytest
+        run: uv run python -m pytest --alluredir="${ALLURE_RESULTS_DIR}"
 
       - name: Write Allure CI executor metadata
         if: always()
         run: |
-          mkdir -p allure-results
-          cat <<EOF > allure-results/executor.json
+          mkdir -p "${ALLURE_RESULTS_DIR}"
+          cat <<EOF > "${ALLURE_RESULTS_DIR}/executor.json"
           {
             "name": "GitHub Actions",
             "type": "github",
@@ -77,25 +81,24 @@ jobs:
 
       - name: Generate Allure HTML Report
         if: always()
-        run: allure generate allure-results -o allure-report --clean
+        run: allure generate "${ALLURE_RESULTS_DIR}" -o "${ALLURE_REPORT_DIR}" --clean
 
       - name: Upload Allure Report artifact (for PR & workflow inspection)
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: allure-report
-          path: allure-report/
+          path: "${{ env.ALLURE_REPORT_DIR }}/"
           retention-days: 14
 
       - name: Upload GitHub Pages artifact
         if: always() && (github.ref == 'refs/heads/main') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-pages-artifact@v5
         with:
-          path: allure-report/
+          path: "${{ env.ALLURE_REPORT_DIR }}/"
 
   deploy:
     needs: build
-    # 即使測試有非預期失敗 (needs.build.result == 'failure')，只要非取消且在 main 分支，仍照常部署最新失敗報告至 GitHub Pages
     if: always() && needs.build.result != 'cancelled' && (github.ref == 'refs/heads/main') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     environment:
