@@ -1,5 +1,5 @@
 [project]
-name = "metai-interview"
+name = "demoblaze-ui-automation"
 version = "0.1.0"
 description = "DemoBlaze Web UI Automation Testing with Selenium, Pytest, POM, and Allure Report"
 readme = "Readme.md"
