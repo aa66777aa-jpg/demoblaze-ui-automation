@@ -203,7 +203,7 @@ demoblaze-ui-automation/
 │       └── main.yml                  # GitHub Actions CI/CD（Lint + Test + Allure Pages 部署）
 ├── tests/
 │   ├── cases/
-│   │   ├── test_purchase_flow.py     # Part 1：正向結帳流程與訂單 Id/Amount 擷取驗證
+│   │   ├── test_purchase_flow.py     # 正向結帳流程與訂單 Id/Amount 擷取驗證
 │   │   └── test_negative_cases.py    # 參數化負向必填欄位驗證（xfail BUG-001）
 │   ├── pages/                        # Page Object Model 頁面操作層
 │   │   ├── base_page.py              # Web 類別：Selenium Explicit Wait 底層封裝（零 sleep）
