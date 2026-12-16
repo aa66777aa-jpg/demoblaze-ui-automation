@@ -136,7 +136,7 @@ just test tests/cases/test_purchase_flow.py
 
 ### ☁️ GitHub Actions（CI/CD 環境）
 
-- **線上最新報告**：https://aa66777aa-jpg.github.io/MetAI-Interview/
+- **線上最新報告**：https://aa66777aa-jpg.github.io/demoblaze-ui-automation/
 
 CI 工作流程（`.github/workflows/main.yml`）於 **`ubuntu-latest`** 執行：
 
@@ -150,7 +150,7 @@ CI 工作流程（`.github/workflows/main.yml`）於 **`ubuntu-latest`** 執行�
 
 ## 🧪 測試案例清單 (Test Scenarios)
 
-### Part 1：正向結帳流程 — `tests/cases/test_purchase_flow.py`
+### 正向測試：結帳流程 — `tests/cases/test_purchase_flow.py`
 
 - 前置健康檢查確認 DemoBlaze 網站可正常連線（HTTP 200）
 - 進入首頁切換至 `Laptops` 分類（透過 DOM `staleness` 同步等待 AJAX 列表刷新，零 `time.sleep`）
@@ -158,7 +158,7 @@ CI 工作流程（`.github/workflows/main.yml`）於 **`ubuntu-latest`** 執行�
 - 進入 `Cart` 頁面開啟 `Place Order`，填寫購買人 `Name` 與 `Credit Card` 後送出
 - 驗證 `"Thank you for your purchase!"` 成功訊息，並以正規表示式獨立擷取訂單 **`Id`** 與 **`Amount`**（比對預期金額 `790 USD`），輸出至 Console Log 與 Allure 報告附件
 
-### Part 2：負向測試（參數化必填欄位驗證）— `tests/cases/test_negative_cases.py`
+### 負向測試：參數化必填欄位驗證 — `tests/cases/test_negative_cases.py`
 
 以 `@pytest.mark.parametrize` 涵蓋三種必填欄位缺漏組合：
 1. `Name` 與 `Credit Card` 皆未填寫
@@ -170,7 +170,7 @@ CI 工作流程（`.github/workflows/main.yml`）於 **`ubuntu-latest`** 執行�
 
 ---
 
-## 🐛 Part 2 缺陷報告摘要 (Bug Report — `BUG-001`)
+## 🐛 缺陷報告範例 (Bug Report — `BUG-001`)
 
 > 完整排版含視覺截圖證據版本請見 Repo 根目錄的 **[`Bug Report.pdf`](Bug%20Report.pdf)**。
 
@@ -197,14 +197,14 @@ CI 工作流程（`.github/workflows/main.yml`）於 **`ubuntu-latest`** 執行�
 ## 📁 專案架構 (Project Structure)
 
 ```text
-MetAI-Interview/
+demoblaze-ui-automation/
 ├── .github/
 │   └── workflows/
 │       └── main.yml                  # GitHub Actions CI/CD（Lint + Test + Allure Pages 部署）
 ├── tests/
 │   ├── cases/
 │   │   ├── test_purchase_flow.py     # Part 1：正向結帳流程與訂單 Id/Amount 擷取驗證
-│   │   └── test_negative_cases.py    # Part 2：參數化負向必填欄位驗證（xfail BUG-001）
+│   │   └── test_negative_cases.py    # 參數化負向必填欄位驗證（xfail BUG-001）
 │   ├── pages/                        # Page Object Model 頁面操作層
 │   │   ├── base_page.py              # Web 類別：Selenium Explicit Wait 底層封裝（零 sleep）
 │   │   ├── home_page.py              # 首頁導覽與分類 AJAX 切換同步
@@ -226,7 +226,6 @@ MetAI-Interview/
 ├── Justfile                          # 常用開發與測試自動化指令
 ├── AGENTS.md                         # AI Coding Agent 專案規範與維護指引
 ├── Readme.md                         # 專案說明文件（含 Bug Report 摘要）
-├── Bug Report.pdf                    # Part 2 負向測試缺陷報告（含截圖證據）
-├── QA Engineer Assessment_48hrs.pdf  # 技術測評原始題目說明
+├── Bug Report.pdf                    # 負向測試缺陷報告（含截圖證據）
 └── demo.gif                          # 測試執行展示動畫
 ```
